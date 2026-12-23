@@ -1,0 +1,2486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food Journal — Nutrition &amp; Alkaline Balance</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tab-active { color: #047857; border-bottom: 2px solid #047857; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-24 sm:pb-10">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="leaf" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">Food Journal</h1>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500">
+            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+            <span id="syncStatusText" class="truncate">Demo Mode</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden sm:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" aria-label="Primary">
+        <button data-tab="today" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Today</button>
+        <button data-tab="trends" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Trends</button>
+        <button data-tab="favorites" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Favorites</button>
+        <button data-tab="profile" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Profile &amp; Sync</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="btnSyncNow" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition" title="Sync with Google Sheet">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Sync</span>
+        </button>
+        <button id="btnOpenAddModal" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Log Item</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Demo Banner (hidden when live GAS URL is connected) -->
+    <div id="demoBanner" class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
+      <div class="flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
+        <span>Showing sample Indian meals so you can preview every chart and control. Connect your Google Apps Script URL in <strong>Profile &amp; Sync</strong> for live two-way Sheet sync.</span>
+      </div>
+      <button id="btnGoToSync" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium text-xs transition shrink-0">Connect Sheet</button>
+    </div>
+
+    <!-- ==================== TAB: TODAY ==================== -->
+    <section id="tab-today" class="tab-panel space-y-5">
+
+      <!-- Date Bar + Quick Water -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center gap-2">
+          <button id="btnPrevDay" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition" aria-label="Previous day">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <input id="datePicker" type="date" class="text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button id="btnNextDay" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition" aria-label="Next day">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+          <button id="btnToday" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition">Today</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnQuickWater250" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition">
+            <i data-lucide="droplet" class="w-3.5 h-3.5"></i>
+            +250 ml Water
+          </button>
+          <button id="btnQuickWater500" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">
+            <i data-lucide="glass-water" class="w-3.5 h-3.5"></i>
+            +500 ml
+          </button>
+        </div>
+      </div>
+
+      <!-- What's Left Coach Banner -->
+      <div id="coachBanner" class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <div class="text-xs uppercase tracking-wider text-emerald-100 font-semibold">Remaining Today</div>
+          <div id="coachSummary" class="text-sm sm:text-base font-semibold">Loading your daily balance...</div>
+        </div>
+        <span id="adherencePill" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/20 backdrop-blur">Maintenance Mode</span>
+      </div>
+
+      <!-- Top Summary Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+
+        <!-- Calorie Ring Card -->
+        <div class="md:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800">Calorie Intake</h2>
+            <span id="caloriePctBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0%</span>
+          </div>
+          <div class="relative h-52 flex items-center justify-center">
+            <canvas id="calorieRingChart"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span id="calConsumed" class="text-3xl font-bold text-slate-900">0</span>
+              <span class="text-xs text-slate-500">of <span id="calTarget">2000</span> kcal</span>
+              <span id="calRemaining" class="text-xs font-semibold text-emerald-600 mt-1">2000 left</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-3 mt-3 border-t border-slate-100 text-center text-xs">
+            <div>
+              <div class="text-slate-400">Meals</div>
+              <div id="statMealCount" class="font-bold text-slate-800 text-sm">0</div>
+            </div>
+            <div>
+              <div class="text-slate-400">Home-cooked</div>
+              <div id="statHomePct" class="font-bold text-slate-800 text-sm">0%</div>
+            </div>
+            <div>
+              <div class="text-slate-400">Water</div>
+              <div id="statWaterTotal" class="font-bold text-sky-600 text-sm">0 ml</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Core Nutrients + Acidic/Alkaline Card -->
+        <div class="md:col-span-7 space-y-5">
+
+          <!-- Acidic / Alkaline Balance Card -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-sm font-bold text-slate-800">Acidic / Alkaline Balance</h2>
+                <p class="text-xs text-slate-500">Target: <span id="alkTargetLabel" class="font-semibold text-emerald-700">70% Alkaline</span></p>
+              </div>
+              <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs">
+                <button id="alkModeWeight" class="px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm transition">By Weight</button>
+                <button id="alkModeCount" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition">By Items</button>
+              </div>
+            </div>
+
+            <!-- Stacked Bar -->
+            <div class="w-full h-4 rounded-full bg-slate-100 overflow-hidden flex">
+              <div id="barAlkaline" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+              <div id="barNeutral" class="bg-slate-400 h-full transition-all duration-300" style="width: 0%"></div>
+              <div id="barAcidic" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mt-3 text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                <span class="text-slate-600">Alkaline:</span>
+                <strong id="pctAlkaline" class="text-slate-900">0%</strong>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+                <span class="text-slate-600">Neutral:</span>
+                <strong id="pctNeutral" class="text-slate-900">0%</strong>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+                <span class="text-slate-600">Acidic:</span>
+                <strong id="pctAcidic" class="text-slate-900">0%</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Core Nutrients Bars -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <h2 class="text-sm font-bold text-slate-800 mb-3.5">Core Nutrients &amp; Hydration</h2>
+            <div id="macroBarsContainer" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Meal Timeline & Food Search -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 id="timelineHeading" class="text-sm font-bold text-slate-800">Meal Timeline</h2>
+          <div class="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
+            <div class="relative flex-1 sm:w-64">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="foodSearchInput" type="search" placeholder="Search all logged foods (e.g. chai, rice)..." class="w-full pl-8 pr-7 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="btnClearFoodSearch" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" title="Clear search">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <select id="filterAlk" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">All Nature</option>
+              <option value="Alkaline">Alkaline Only</option>
+              <option value="Neutral">Neutral Only</option>
+              <option value="Acidic">Acidic Only</option>
+            </select>
+          </div>
+        </div>
+        <div id="mealTimeline" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: TRENDS ==================== -->
+    <section id="tab-trends" class="tab-panel hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Nutrition &amp; Balance Trends</h2>
+          <p class="text-xs text-slate-500">Compare your daily intake against your maintenance targets</p>
+        </div>
+        <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs">
+          <button data-range="7" class="range-btn px-3 py-1.5 rounded-md font-semibold bg-white text-slate-900 shadow-sm">7 Days</button>
+          <button data-range="30" class="range-btn px-3 py-1.5 rounded-md font-semibold text-slate-600">30 Days</button>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="text-xs text-slate-500">Avg Daily Calories</div>
+          <div id="kpiAvgCal" class="text-xl font-bold text-slate-900 mt-1">0 kcal</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="text-xs text-slate-500">Avg Protein</div>
+          <div id="kpiAvgPro" class="text-xl font-bold text-indigo-600 mt-1">0 g</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="text-xs text-slate-500">Avg Alkaline Share</div>
+          <div id="kpiAvgAlk" class="text-xl font-bold text-emerald-600 mt-1">0%</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div class="text-xs text-slate-500">Avg Hydration</div>
+          <div id="kpiAvgWater" class="text-xl font-bold text-sky-600 mt-1">0 ml</div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Daily Calories vs. Target</h3>
+          <div class="relative h-64">
+            <canvas id="trendCaloriesChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Daily Alkaline % vs. Target</h3>
+          <div class="relative h-64">
+            <canvas id="trendAlkalineChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Consistency Calendar + Weight Trend -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800">Maintenance Consistency</h3>
+            <span class="text-xs text-slate-400">Green = within ±10% of target</span>
+          </div>
+          <div id="consistencyGrid" class="grid grid-cols-7 gap-2"></div>
+          <div class="mt-4 pt-4 border-t border-slate-100">
+            <h4 class="text-xs font-semibold text-slate-500 uppercase mb-2">Top Calorie Sources</h4>
+            <div id="topSourcesList" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-800">Weight Log</h3>
+              <span id="latestWeightBadge" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">-- kg</span>
+            </div>
+            <div class="relative h-48">
+              <canvas id="weightTrendChart"></canvas>
+            </div>
+          </div>
+          <form id="weightForm" class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap gap-2">
+            <input id="weightDate" type="date" required class="flex-1 min-w-[125px] text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+            <input id="weightKg" type="number" step="0.1" min="25" max="250" placeholder="Weight (kg)" required class="w-28 text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+            <input id="weightNotes" type="text" placeholder="Note (optional)" class="flex-1 min-w-[120px] text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+            <button type="submit" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Add Weight</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Post-Meal Feelings Summary Card -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Post-Meal Feelings Summary</h3>
+            <p class="text-xs text-slate-500">Optional check-ins across the selected range</p>
+          </div>
+          <span id="feelingsSummaryCount" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 check-ins</span>
+        </div>
+        <div id="feelingsSummaryBody" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: FAVORITES ==================== -->
+    <section id="tab-favorites" class="tab-panel hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Saved Staples &amp; Favorites</h2>
+          <p class="text-xs text-slate-500">One-tap logging for recurring home meals, chai, and everyday staples</p>
+        </div>
+        <button id="btnOpenFavModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+          <i data-lucide="star" class="w-3.5 h-3.5"></i>
+          Add Favorite
+        </button>
+      </div>
+      <div id="favoritesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Saved Food Labels (Pantry Reference Library) -->
+      <div class="pt-4 border-t border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Saved Food Labels (Pantry)</h2>
+            <p class="text-xs text-slate-500">Nutrition-label reference data (per 100 g/ml) reused automatically when you send meal photos</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="labelSearchInput" type="search" placeholder="Search saved labels..." class="w-44 sm:w-52 pl-8 pr-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <button id="btnOpenLabelModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+              Add Label
+            </button>
+          </div>
+        </div>
+        <div id="foodLabelsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: PROFILE & SYNC ==================== -->
+    <section id="tab-profile" class="tab-panel hidden space-y-5">
+
+      <!-- GAS Connection Card -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Google Sheets Sync (Apps Script)</h2>
+            <p class="text-xs text-slate-500">Pre-configured with your Food Journal Web App URL. Edit it anytime and click Connect &amp; Sync, or tap Reset Default to restore it.</p>
+          </div>
+          <span id="syncModeBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">Demo Mode</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 text-xs sm:text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button id="btnSaveGasUrl" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition shrink-0">Connect &amp; Sync</button>
+          <button id="btnResetGasUrl" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition shrink-0" title="Restore built-in Food Journal URL">Reset Default</button>
+          <button id="btnUseDemo" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition shrink-0">Use Demo</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
+          <span id="lastSyncedLabel">Last synced: Never</span>
+          <button id="btnExportCsv" class="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-800 font-semibold">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            Export Food Log CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Profile & Requirements Form -->
+      <form id="profileForm" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Body Metrics &amp; Daily Requirements</h2>
+            <p class="text-xs text-slate-500">Uses the Mifflin-St Jeor equation to estimate BMR, TDEE, and balanced maintenance targets.</p>
+          </div>
+          <button type="button" id="btnRecalcTargets" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+            <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+            Auto-Calculate Targets
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+          <label class="block">
+            <span class="font-medium text-slate-700">Height (cm)</span>
+            <input id="profHeight" type="number" step="any" min="50" max="260" placeholder="e.g. 172" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Weight (kg)</span>
+            <input id="profWeight" type="number" step="any" min="20" max="300" placeholder="e.g. 72" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Age (years)</span>
+            <input id="profAge" type="number" step="1" min="10" max="120" placeholder="e.g. 36" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Sex</span>
+            <select id="profSex" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Activity Level</span>
+            <select id="profActivity" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
+              <option value="Sedentary">Sedentary (1.2x)</option>
+              <option value="Lightly Active">Lightly Active (1.375x)</option>
+              <option value="Moderately Active">Moderately Active (1.55x)</option>
+              <option value="Very Active">Very Active (1.725x)</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Goal Mode</span>
+            <select id="profGoal" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
+              <option value="Maintenance">Maintenance (Balanced)</option>
+              <option value="Fat Loss">Fat Loss (-400 kcal)</option>
+              <option value="Muscle Gain">Lean Gain (+250 kcal)</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Calculated BMR / TDEE Strip -->
+        <div class="grid grid-cols-2 gap-3 bg-emerald-50/70 border border-emerald-100 rounded-xl p-3.5 text-xs">
+          <div>
+            <div class="text-emerald-700 font-medium">Estimated BMR</div>
+            <div id="calcBmrDisplay" class="text-lg font-bold text-emerald-950">-- kcal/day</div>
+          </div>
+          <div>
+            <div class="text-emerald-700 font-medium">Estimated TDEE</div>
+            <div id="calcTdeeDisplay" class="text-lg font-bold text-emerald-950">-- kcal/day</div>
+          </div>
+        </div>
+
+        <!-- Daily Target Overrides -->
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Daily Targets (Editable Overrides)</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <label class="block">
+              <span class="text-slate-600">Calories (kcal)</span>
+              <input id="tgtCal" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+            </label>
+            <label class="block">
+              <span class="text-slate-600">Protein (g)</span>
+              <input id="tgtPro" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+            </label>
+            <label class="block">
+              <span class="text-slate-600">Carbs (g)</span>
+              <input id="tgtCarb" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+            </label>
+            <label class="block">
+              <span class="text-slate-600">Fat (g)</span>
+              <input id="tgtFat" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+            </label>
+            <label class="block">
+              <span class="text-slate-600">Fiber (g)</span>
+              <input id="tgtFiber" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+            </label>
+            <label class="block">
+              <span class="text-slate-600">Sugar Cap (g)</span>
+              <input id="tgtSugar" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+            </label>
+            <label class="block">
+              <span class="text-slate-600">Water (ml)</span>
+              <input id="tgtWater" type="number" step="any" min="0" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+            </label>
+            <label class="block">
+              <span class="text-slate-600">Alkaline Target (%)</span>
+              <input id="tgtAlk" type="number" min="0" max="100" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+            </label>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button id="btnSaveProfile" type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">Save Profile &amp; Targets</button>
+        </div>
+      </form>
+
+      <!-- Customizable Post-Meal Feeling Labels -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Post-Meal Feeling Labels</h2>
+            <p class="text-xs text-slate-500">Add, edit, or delete the quick-tap tags shown when logging how you felt after a meal.</p>
+          </div>
+          <button type="button" id="btnResetFeelingLabels" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition">Reset Defaults</button>
+        </div>
+
+        <form id="addFeelingLabelForm" class="flex flex-wrap gap-2 text-xs">
+          <input id="newFeelingLabelName" type="text" placeholder="New label (e.g. Energetic, Gas, Calm)..." required class="flex-1 min-w-[170px] border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <select id="newFeelingLabelGroup" class="border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-slate-700">
+            <option value="Fullness">Fullness</option>
+            <option value="Cravings &amp; Energy">Cravings &amp; Energy</option>
+            <option value="Digestion">Digestion</option>
+            <option value="Other">Other</option>
+          </select>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">Add Label</button>
+        </form>
+
+        <div id="feelingLabelsManager" class="space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 grid grid-cols-4 text-xs">
+    <button data-tab="today" class="mob-nav-btn py-2.5 flex flex-col items-center gap-0.5 text-emerald-700 font-semibold">
+      <i data-lucide="sun" class="w-4 h-4"></i><span>Today</span>
+    </button>
+    <button data-tab="trends" class="mob-nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+      <i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>Trends</span>
+    </button>
+    <button data-tab="favorites" class="mob-nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+      <i data-lucide="star" class="w-4 h-4"></i><span>Favorites</span>
+    </button>
+    <button data-tab="profile" class="mob-nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-500">
+      <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>Profile</span>
+    </button>
+  </nav>
+
+  <!-- Add / Edit Food Modal -->
+  <div id="foodModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="foodModalTitle" class="text-base font-bold text-slate-900">Log Food or Drink</h3>
+        <button id="btnCloseFoodModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="foodForm" class="space-y-3 text-xs">
+        <input id="fEntryId" type="hidden" />
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block">
+            <span class="font-medium text-slate-700">Date</span>
+            <input id="fDate" type="date" required class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Time</span>
+            <input id="fTime" type="time" required class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block">
+            <span class="font-medium text-slate-700">Meal Type</span>
+            <select id="fMealType" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50">
+              <option>Breakfast</option>
+              <option>Lunch</option>
+              <option>Dinner</option>
+              <option>Snack</option>
+              <option>Drink / Hydration</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Category</span>
+            <select id="fCategory" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50">
+              <option>Home-cooked</option>
+              <option>Restaurant</option>
+              <option>Packaged</option>
+              <option>Beverage</option>
+              <option>Fruit/Nut</option>
+            </select>
+          </label>
+        </div>
+        <label class="block">
+          <span class="font-medium text-slate-700">Item Name</span>
+          <input id="fName" type="text" required placeholder="e.g. Moong Dal Tadka" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+        </label>
+        <div class="grid grid-cols-3 gap-2">
+          <label class="block">
+            <span class="font-medium text-slate-700">Qty</span>
+            <input id="fQty" type="number" step="0.25" value="1" required class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Unit</span>
+            <input id="fUnit" type="text" value="medium katori" required class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Est. g / ml</span>
+            <input id="fGrams" type="number" value="150" required class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+          </label>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+          <label class="block"><span class="text-slate-600">Calories</span><input id="fCal" type="number" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Protein (g)</span><input id="fPro" type="number" step="0.1" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Carbs (g)</span><input id="fCarb" type="number" step="0.1" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Fat (g)</span><input id="fFat" type="number" step="0.1" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Fiber (g)</span><input id="fFiber" type="number" step="0.1" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Sugar (g)</span><input id="fSugar" type="number" step="0.1" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Water (ml)</span><input id="fWater" type="number" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block">
+            <span class="text-slate-600">Nature</span>
+            <select id="fNature" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50">
+              <option value="Alkaline">Alkaline</option>
+              <option value="Neutral">Neutral</option>
+              <option value="Acidic">Acidic</option>
+            </select>
+          </label>
+        </div>
+        <label class="block">
+          <span class="font-medium text-slate-700">Notes</span>
+          <input id="fNotes" type="text" placeholder="Optional preparation or portion note" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelFoodModal" class="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Favorite Modal -->
+  <div id="favModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Add Favorite Staple</h3>
+        <button id="btnCloseFavModal" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="favForm" class="space-y-3 text-xs">
+        <label class="block"><span class="font-medium text-slate-700">Dish / Drink Name</span><input id="favName" type="text" required placeholder="e.g. Morning Lemon Water" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" /></label>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="block"><span class="font-medium text-slate-700">Default Portion</span><input id="favPortion" type="text" required placeholder="1 glass" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" /></label>
+          <label class="block"><span class="font-medium text-slate-700">Est. g / ml</span><input id="favGrams" type="number" required value="250" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" /></label>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <label class="block"><span class="text-slate-600">Calories</span><input id="favCal" type="number" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Protein</span><input id="favPro" type="number" step="0.1" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Carbs</span><input id="favCarb" type="number" step="0.1" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Fat</span><input id="favFat" type="number" step="0.1" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Fiber</span><input id="favFiber" type="number" step="0.1" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Sugar</span><input id="favSugar" type="number" step="0.1" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Water (ml)</span><input id="favWater" type="number" value="0" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block col-span-2">
+            <span class="text-slate-600">Acidic / Alkaline</span>
+            <select id="favNature" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50">
+              <option value="Alkaline">Alkaline</option>
+              <option value="Neutral">Neutral</option>
+              <option value="Acidic">Acidic</option>
+            </select>
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelFavModal" class="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Save Favorite</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Food Label Modal -->
+  <div id="labelModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="labelModalTitle" class="text-base font-bold text-slate-900">Save Food Label (Per 100 g/ml)</h3>
+        <button id="btnCloseLabelModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="labelForm" class="space-y-3 text-xs">
+        <input type="hidden" id="lblEditId" />
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block">
+            <span class="font-medium text-slate-700">Item Name</span>
+            <input id="lblName" type="text" required placeholder="e.g. Chia Seeds" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Brand</span>
+            <input id="lblBrand" type="text" placeholder="e.g. Tata Sampann" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+          </label>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <label class="block">
+            <span class="font-medium text-slate-700">Category</span>
+            <select id="lblCat" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50">
+              <option>Packaged</option>
+              <option>Fruit/Nut</option>
+              <option>Beverage</option>
+              <option>Home-cooked</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Serving (g/ml)</span>
+            <input id="lblServG" type="number" step="any" min="1" required placeholder="10" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+          </label>
+          <label class="block">
+            <span class="font-medium text-slate-700">Serving Unit</span>
+            <input id="lblServUnit" type="text" required placeholder="1 tbsp" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+          </label>
+        </div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 pt-1">Nutrition Per 100 g / 100 ml</div>
+        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+          <label class="block"><span class="text-slate-600">Calories</span><input id="lblKcal" type="number" step="any" required class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Protein (g)</span><input id="lblPro" type="number" step="any" value="0" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Carbs (g)</span><input id="lblCarb" type="number" step="any" value="0" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Fat (g)</span><input id="lblFat" type="number" step="any" value="0" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Fiber (g)</span><input id="lblFib" type="number" step="any" value="0" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Sugar (g)</span><input id="lblSug" type="number" step="any" value="0" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block"><span class="text-slate-600">Water (ml)</span><input id="lblWater" type="number" step="any" value="0" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50" /></label>
+          <label class="block">
+            <span class="text-slate-600">Nature</span>
+            <select id="lblAlk" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50">
+              <option>Alkaline</option>
+              <option>Neutral</option>
+              <option>Acidic</option>
+            </select>
+          </label>
+        </div>
+        <label class="block">
+          <span class="font-medium text-slate-700">Label Notes (optional micronutrients / pack info)</span>
+          <input id="lblNotes" type="text" placeholder="e.g. Omega-3, Calcium, Iron, 20 servings/pack" class="mt-1 w-full border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+        </label>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="btnCancelLabel" class="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-700 font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Save Label</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Post-Meal Feeling Modal -->
+  <div id="feelingModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">How did you feel after this meal?</h3>
+          <p id="feelingModalSubtitle" class="text-xs text-slate-500 mt-0.5">Optional quick check-in</p>
+        </div>
+        <button id="btnCloseFeelingModal" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="feelingForm" class="space-y-4 text-xs">
+        <input type="hidden" id="feelMealId" />
+        <input type="hidden" id="feelDate" />
+        <input type="hidden" id="feelMealType" />
+        <input type="hidden" id="feelId" />
+
+        <div id="feelingChipGroups" class="space-y-3"></div>
+
+        <label class="block">
+          <span class="font-medium text-slate-700">Optional note</span>
+          <input id="feelNote" type="text" placeholder="e.g. Felt sleepy 30 min after rice, or light and energized" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </label>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="btnDeleteFeeling" class="hidden px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold transition">Clear Check-in</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btnCancelFeeling" class="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-700 font-medium">Cancel</button>
+            <button id="btnSaveFeeling" type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">Save Feeling</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 sm:bottom-6 right-4 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    /* ==================== STORAGE & DEMO DATA ==================== */
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwbhPbsfty2rhmDXgKkqP6EupZ5Az4l7M73xFZpVJ5kcCtSwXbS-xPdsQZsgWOV_q-Vkg/exec';
+    const STORAGE_KEYS = {
+      GAS_URL: 'fj_gas_url_v1',
+      CACHE: 'fj_cache_v1',
+      FEELING_LABELS: 'fj_feeling_labels_v1'
+    };
+
+    const DEFAULT_FEELING_LABELS = [
+      { label: 'Satisfied', group: 'Fullness' },
+      { label: 'Light & Fresh', group: 'Fullness' },
+      { label: 'Still Hungry', group: 'Fullness' },
+      { label: 'Overate / Too Full', group: 'Fullness' },
+      { label: 'Sweet Craving', group: 'Cravings & Energy' },
+      { label: 'Snack Craving', group: 'Cravings & Energy' },
+      { label: 'Energized', group: 'Cravings & Energy' },
+      { label: 'Sleepy / Sluggish', group: 'Cravings & Energy' },
+      { label: 'Comfortable', group: 'Digestion' },
+      { label: 'Acidity / Reflux', group: 'Digestion' },
+      { label: 'Bloated / Heavy', group: 'Digestion' }
+    ];
+
+    function parseFeelingLabels(raw) {
+      if (Array.isArray(raw) && raw.length) {
+        return raw.filter(x => x && x.label).map(x => ({ label: String(x.label).trim(), group: String(x.group || 'Other').trim() }));
+      }
+      if (typeof raw === 'string' && raw.trim()) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) {
+            return parsed.filter(x => x && x.label).map(x => ({ label: String(x.label).trim(), group: String(x.group || 'Other').trim() }));
+          }
+        } catch (_) {}
+      }
+      return DEFAULT_FEELING_LABELS.map(x => ({ ...x }));
+    }
+
+    function getFeelingLabels() {
+      const fromProfile = state.data && state.data.profile && state.data.profile.feeling_labels;
+      if (fromProfile) return parseFeelingLabels(fromProfile);
+      const fromLocal = safeGet(STORAGE_KEYS.FEELING_LABELS, null);
+      if (fromLocal) return parseFeelingLabels(fromLocal);
+      return DEFAULT_FEELING_LABELS.map(x => ({ ...x }));
+    }
+
+    function safeGet(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null ? JSON.parse(val) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSet(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    }
+
+    const APP_TIMEZONE = 'Asia/Kolkata';
+
+    function todayISO(offsetDays = 0) {
+      const now = new Date();
+      const target = new Date(now.getTime() + offsetDays * 86400000);
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: APP_TIMEZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(target);
+    }
+
+    function nowTimeIST() {
+      return new Intl.DateTimeFormat('en-GB', {
+        timeZone: APP_TIMEZONE,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).format(new Date());
+    }
+
+    function buildDemoData() {
+      const d0 = todayISO(0);
+      const d1 = todayISO(-1);
+      const d2 = todayISO(-2);
+      const d3 = todayISO(-3);
+      const d4 = todayISO(-4);
+      const d5 = todayISO(-5);
+      const d6 = todayISO(-6);
+
+      return {
+        profile: {
+          height_cm: 172,
+          weight_kg: 72,
+          age: 36,
+          sex: 'Male',
+          activity_level: 'Lightly Active',
+          goal_mode: 'Maintenance',
+          bmr_kcal: 1620,
+          tdee_kcal: 2228,
+          target_calories: 2200,
+          target_protein_g: 80,
+          target_carbs_g: 275,
+          target_fat_g: 70,
+          target_fiber_g: 32,
+          target_sugar_cap_g: 30,
+          target_water_ml: 2500,
+          target_alkaline_pct: 70,
+          updated_at: d0
+        },
+        food_log: [
+          { entry_id: 'FOOD-DEMO-01', meal_id: 'MEAL-DEMO-01', date: d0, time: '07:15', meal_type: 'Drink / Hydration', item_name: 'Warm Lemon Water', category: 'Beverage', portion_qty: 1, portion_unit: 'glass', est_grams_or_ml: 250, calories_kcal: 12, protein_g: 0.2, carbs_g: 3.5, fat_g: 0, fiber_g: 0.2, sugar_g: 1, water_ml: 250, acid_alkaline: 'Alkaline', source_type: 'Photo', confidence: 'High', notes: 'Fresh lemon in 250ml warm water, no honey' },
+          { entry_id: 'FOOD-DEMO-02', meal_id: 'MEAL-DEMO-02', date: d0, time: '08:30', meal_type: 'Breakfast', item_name: 'Vegetable Poha with Peanuts', category: 'Home-cooked', portion_qty: 1, portion_unit: 'bowl', est_grams_or_ml: 220, calories_kcal: 285, protein_g: 7.5, carbs_g: 46, fat_g: 8, fiber_g: 4.5, sugar_g: 2.5, water_ml: 0, acid_alkaline: 'Acidic', source_type: 'Photo', confidence: 'Medium', notes: 'Home-style light oil, peas & onion' },
+          { entry_id: 'FOOD-DEMO-03', meal_id: 'MEAL-DEMO-02', date: d0, time: '08:30', meal_type: 'Breakfast', item_name: 'Fresh Papaya & Guava Bowl', category: 'Fruit/Nut', portion_qty: 1, portion_unit: 'bowl', est_grams_or_ml: 200, calories_kcal: 105, protein_g: 2.2, carbs_g: 25, fat_g: 0.8, fiber_g: 6.2, sugar_g: 14, water_ml: 0, acid_alkaline: 'Alkaline', source_type: 'Photo', confidence: 'High', notes: 'Seasonal fresh fruits' },
+          { entry_id: 'FOOD-DEMO-04', meal_id: 'MEAL-DEMO-03', date: d0, time: '10:30', meal_type: 'Drink / Hydration', item_name: 'Masala Chai (Low Sugar)', category: 'Beverage', portion_qty: 1, portion_unit: 'cup', est_grams_or_ml: 150, calories_kcal: 75, protein_g: 2.5, carbs_g: 10, fat_g: 2.8, fiber_g: 0, sugar_g: 6, water_ml: 120, acid_alkaline: 'Acidic', source_type: 'Favorite', confidence: 'High', notes: 'Toned milk, 0.5 tsp sugar' },
+          { entry_id: 'FOOD-DEMO-05', meal_id: 'MEAL-DEMO-04', date: d0, time: '13:20', meal_type: 'Lunch', item_name: 'Whole Wheat Phulka', category: 'Home-cooked', portion_qty: 2, portion_unit: 'roti', est_grams_or_ml: 70, calories_kcal: 195, protein_g: 6.5, carbs_g: 38, fat_g: 2, fiber_g: 5.2, sugar_g: 0.5, water_ml: 0, acid_alkaline: 'Acidic', source_type: 'Photo', confidence: 'High', notes: '2 medium phulkas, light ghee brush' },
+          { entry_id: 'FOOD-DEMO-06', meal_id: 'MEAL-DEMO-04', date: d0, time: '13:20', meal_type: 'Lunch', item_name: 'Moong Dal Tadka', category: 'Home-cooked', portion_qty: 1, portion_unit: 'medium katori', est_grams_or_ml: 150, calories_kcal: 165, protein_g: 9.5, carbs_g: 22, fat_g: 4.2, fiber_g: 4.8, sugar_g: 1, water_ml: 60, acid_alkaline: 'Acidic', source_type: 'Photo', confidence: 'Medium', notes: 'Home-cooked light jeera tadka' },
+          { entry_id: 'FOOD-DEMO-07', meal_id: 'MEAL-DEMO-04', date: d0, time: '13:20', meal_type: 'Lunch', item_name: 'Lauki (Bottle Gourd) Sabzi', category: 'Home-cooked', portion_qty: 1, portion_unit: 'large katori', est_grams_or_ml: 180, calories_kcal: 95, protein_g: 2.2, carbs_g: 11, fat_g: 4.5, fiber_g: 3.6, sugar_g: 3, water_ml: 0, acid_alkaline: 'Alkaline', source_type: 'Photo', confidence: 'Medium', notes: 'Light oil home-style sabzi' },
+          { entry_id: 'FOOD-DEMO-08', meal_id: 'MEAL-DEMO-04', date: d0, time: '13:20', meal_type: 'Lunch', item_name: 'Cucumber Carrot Kachumber Salad', category: 'Home-cooked', portion_qty: 1, portion_unit: 'bowl', est_grams_or_ml: 180, calories_kcal: 55, protein_g: 1.8, carbs_g: 12, fat_g: 0.4, fiber_g: 3.8, sugar_g: 5, water_ml: 0, acid_alkaline: 'Alkaline', source_type: 'Photo', confidence: 'High', notes: 'Raw salad with lemon & rock salt' },
+          { entry_id: 'FOOD-DEMO-09', meal_id: 'MEAL-DEMO-05', date: d0, time: '16:00', meal_type: 'Drink / Hydration', item_name: 'Plain Water', category: 'Beverage', portion_qty: 2, portion_unit: 'glass', est_grams_or_ml: 500, calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, sugar_g: 0, water_ml: 500, acid_alkaline: 'Neutral', source_type: 'Text', confidence: 'High', notes: 'Afternoon hydration' },
+
+          /* Prior days for rich Trends preview */
+          { entry_id: 'FOOD-DEMO-10', meal_id: 'MEAL-D1-01', date: d1, time: '09:00', meal_type: 'Breakfast', item_name: 'Moong Dal Chilla & Mint Chutney', category: 'Home-cooked', portion_qty: 2, portion_unit: 'piece', est_grams_or_ml: 200, calories_kcal: 340, protein_g: 16, carbs_g: 42, fat_g: 10, fiber_g: 7, sugar_g: 2, water_ml: 0, acid_alkaline: 'Alkaline', source_type: 'Photo', confidence: 'Medium', notes: 'With spinach & mint' },
+          { entry_id: 'FOOD-DEMO-11', meal_id: 'MEAL-D1-02', date: d1, time: '13:30', meal_type: 'Lunch', item_name: 'Home Thali (Dal, Roti, Palak, Salad)', category: 'Home-cooked', portion_qty: 1, portion_unit: 'plate', est_grams_or_ml: 650, calories_kcal: 720, protein_g: 28, carbs_g: 98, fat_g: 20, fiber_g: 14, sugar_g: 6, water_ml: 100, acid_alkaline: 'Alkaline', source_type: 'Photo', confidence: 'Medium', notes: 'High vegetable & salad share' },
+          { entry_id: 'FOOD-DEMO-12', meal_id: 'MEAL-D1-03', date: d1, time: '20:00', meal_type: 'Dinner', item_name: 'Khichdi & Roasted Papad + Curd', category: 'Home-cooked', portion_qty: 1, portion_unit: 'bowl', est_grams_or_ml: 420, calories_kcal: 540, protein_g: 22, carbs_g: 78, fat_g: 14, fiber_g: 8, sugar_g: 4, water_ml: 200, acid_alkaline: 'Acidic', source_type: 'Photo', confidence: 'Medium', notes: 'Light dinner' },
+          { entry_id: 'FOOD-DEMO-13', meal_id: 'MEAL-D1-04', date: d1, time: '17:00', meal_type: 'Drink / Hydration', item_name: 'Water & Coconut Water', category: 'Beverage', portion_qty: 1, portion_unit: 'day', est_grams_or_ml: 2100, calories_kcal: 65, protein_g: 1, carbs_g: 15, fat_g: 0, fiber_g: 0, sugar_g: 10, water_ml: 2100, acid_alkaline: 'Alkaline', source_type: 'Text', confidence: 'High', notes: 'Daily fluids' },
+
+          { entry_id: 'FOOD-DEMO-14', meal_id: 'MEAL-D2-01', date: d2, time: '13:00', meal_type: 'Lunch', item_name: 'Restaurant Paneer Butter Masala & Naan', category: 'Restaurant', portion_qty: 1, portion_unit: 'meal', est_grams_or_ml: 500, calories_kcal: 1180, protein_g: 34, carbs_g: 112, fat_g: 62, fiber_g: 7, sugar_g: 14, water_ml: 0, acid_alkaline: 'Acidic', source_type: 'Photo', confidence: 'Low', notes: 'Official lunch outside' },
+          { entry_id: 'FOOD-DEMO-15', meal_id: 'MEAL-D2-02', date: d2, time: '19:30', meal_type: 'Dinner', item_name: 'Vegetable Soup & Fruit Bowl', category: 'Home-cooked', portion_qty: 1, portion_unit: 'bowl', est_grams_or_ml: 550, calories_kcal: 380, protein_g: 10, carbs_g: 68, fat_g: 6, fiber_g: 12, sugar_g: 16, water_ml: 1800, acid_alkaline: 'Alkaline', source_type: 'Photo', confidence: 'Medium', notes: 'Light alkaline recovery dinner' },
+
+          { entry_id: 'FOOD-DEMO-16', meal_id: 'MEAL-D3-01', date: d3, time: '13:00', meal_type: 'Lunch', item_name: 'Balanced Home Meals (Full Day)', category: 'Home-cooked', portion_qty: 1, portion_unit: 'day', est_grams_or_ml: 900, calories_kcal: 2120, protein_g: 78, carbs_g: 265, fat_g: 66, fiber_g: 34, sugar_g: 22, water_ml: 2400, acid_alkaline: 'Alkaline', source_type: 'Photo', confidence: 'Medium', notes: 'Salads, fruits, dal, phulka' },
+          { entry_id: 'FOOD-DEMO-17', meal_id: 'MEAL-D4-01', date: d4, time: '13:00', meal_type: 'Lunch', item_name: 'Home Meals + Evening Samosa', category: 'Restaurant', portion_qty: 1, portion_unit: 'day', est_grams_or_ml: 850, calories_kcal: 2450, protein_g: 64, carbs_g: 310, fat_g: 88, fiber_g: 22, sugar_g: 34, water_ml: 1900, acid_alkaline: 'Acidic', source_type: 'Photo', confidence: 'Medium', notes: 'Office tea snack included' },
+          { entry_id: 'FOOD-DEMO-18', meal_id: 'MEAL-D5-01', date: d5, time: '13:00', meal_type: 'Lunch', item_name: 'Balanced Home Meals (Full Day)', category: 'Home-cooked', portion_qty: 1, portion_unit: 'day', est_grams_or_ml: 920, calories_kcal: 2080, protein_g: 82, carbs_g: 250, fat_g: 62, fiber_g: 35, sugar_g: 18, water_ml: 2600, acid_alkaline: 'Alkaline', source_type: 'Photo', confidence: 'Medium', notes: 'Sprouts, veggies, dal, roti' },
+          { entry_id: 'FOOD-DEMO-19', meal_id: 'MEAL-D6-01', date: d6, time: '13:00', meal_type: 'Lunch', item_name: 'Balanced Home Meals (Full Day)', category: 'Home-cooked', portion_qty: 1, portion_unit: 'day', est_grams_or_ml: 880, calories_kcal: 2240, protein_g: 76, carbs_g: 278, fat_g: 68, fiber_g: 31, sugar_g: 24, water_ml: 2300, acid_alkaline: 'Alkaline', source_type: 'Photo', confidence: 'Medium', notes: 'Steady maintenance day' }
+        ],
+        weight_log: [
+          { date: d6, weight_kg: 72.3, notes: 'Morning' },
+          { date: d4, weight_kg: 72.1, notes: 'Morning' },
+          { date: d2, weight_kg: 72.2, notes: 'After dinner out' },
+          { date: d0, weight_kg: 72.0, notes: 'Steady' }
+        ],
+        favorites: [
+          { fav_id: 'FAV-001', item_name: 'Warm Lemon Water', default_portion: '1 glass', est_grams_or_ml: 250, calories_kcal: 12, protein_g: 0.2, carbs_g: 3.5, fat_g: 0, fiber_g: 0.2, sugar_g: 1, water_ml: 250, acid_alkaline: 'Alkaline' },
+          { fav_id: 'FAV-002', item_name: 'Masala Chai (Low Sugar)', default_portion: '1 cup', est_grams_or_ml: 150, calories_kcal: 75, protein_g: 2.5, carbs_g: 10, fat_g: 2.8, fiber_g: 0, sugar_g: 6, water_ml: 120, acid_alkaline: 'Acidic' },
+          { fav_id: 'FAV-003', item_name: 'Whole Wheat Phulka (2 pcs)', default_portion: '2 roti', est_grams_or_ml: 70, calories_kcal: 195, protein_g: 6.5, carbs_g: 38, fat_g: 2, fiber_g: 5.2, sugar_g: 0.5, water_ml: 0, acid_alkaline: 'Acidic' },
+          { fav_id: 'FAV-004', item_name: 'Cucumber Carrot Salad Bowl', default_portion: '1 bowl', est_grams_or_ml: 180, calories_kcal: 55, protein_g: 1.8, carbs_g: 12, fat_g: 0.4, fiber_g: 3.8, sugar_g: 5, water_ml: 0, acid_alkaline: 'Alkaline' }
+        ],
+        meal_feelings: [
+          { feeling_id: 'FEEL-DEMO-01', date: d0, meal_id: 'MEAL-DEMO-02', meal_type: 'Breakfast', feelings: 'Satisfied, Energized', note: 'Fruit bowl kept breakfast light', logged_at: `${d0} 09:15` },
+          { feeling_id: 'FEEL-DEMO-02', date: d0, meal_id: 'MEAL-DEMO-04', meal_type: 'Lunch', feelings: 'Satisfied, Comfortable', note: 'Good balance with salad & dal', logged_at: `${d0} 14:10` },
+          { feeling_id: 'FEEL-DEMO-03', date: d2, meal_id: 'MEAL-D2-01', meal_type: 'Lunch', feelings: 'Overate / Too Full, Sleepy / Sluggish', note: 'Heavy restaurant meal', logged_at: `${d2} 14:15` }
+        ],
+        food_labels: [
+          { label_id: 'LBL-001', item_name: 'Chia Seeds', brand: 'Tata Sampann', category: 'Fruit/Nut', serving_size_g: 10, serving_unit: '1 tbsp', kcal_per_100g: 530, protein_per_100g: 19.4, carbs_per_100g: 37.4, fat_per_100g: 34, fiber_per_100g: 38.3, sugar_per_100g: 0.9, water_per_100g: 0, acid_alkaline: 'Alkaline', notes: 'Per 100g: Sat fat 7g, Magnesium 407.5mg, Iron 7mg, Calcium 587.5mg, Omega-3 ALA 12.8g', updated_at: d0 }
+        ]
+      };
+    }
+
+    /* ==================== STATE ==================== */
+    const state = {
+      activeTab: 'today',
+      selectedDate: todayISO(0),
+      alkMode: 'weight', // 'weight' | 'count'
+      alkFilter: 'ALL',
+      searchQuery: '',
+      trendRange: 7,
+      gasUrl: safeGet(STORAGE_KEYS.GAS_URL, DEFAULT_GAS_URL),
+      lastSynced: null,
+      data: safeGet(STORAGE_KEYS.CACHE, null) || buildDemoData(),
+      charts: {}
+    };
+
+    const num = (v) => {
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : 0;
+    };
+
+    /* ==================== TOAST ==================== */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    /* ==================== SYNC ENGINE ==================== */
+    function isLiveMode() {
+      return Boolean(state.gasUrl && state.gasUrl.startsWith('https://'));
+    }
+
+    function updateSyncUI() {
+      const dot = document.getElementById('syncStatusDot');
+      const txt = document.getElementById('syncStatusText');
+      const banner = document.getElementById('demoBanner');
+      const badge = document.getElementById('syncModeBadge');
+      const lastLabel = document.getElementById('lastSyncedLabel');
+
+      if (isLiveMode()) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+        txt.textContent = 'Synced to Google Sheet';
+        banner.classList.add('hidden');
+        badge.textContent = 'Live Connected';
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        txt.textContent = 'Demo Mode';
+        banner.classList.remove('hidden');
+        badge.textContent = 'Demo Mode';
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700';
+      }
+      lastLabel.textContent = state.lastSynced ? `Last synced: ${state.lastSynced}` : 'Last synced: Local session';
+    }
+
+    async function syncFromSheet() {
+      if (!isLiveMode()) {
+        showToast('Running in Demo Mode — paste your GAS URL in Profile & Sync.');
+        return;
+      }
+      try {
+        showToast('Syncing with Food Journal Sheet...');
+        const res = await fetch(`${state.gasUrl}?source=all`);
+        const json = await res.json();
+        if (json.status !== 'ok') throw new Error(json.message || 'Sync error');
+
+        state.data = {
+          food_log: Array.isArray(json.food_log) ? json.food_log : [],
+          profile: json.profile && Object.keys(json.profile).length ? json.profile : state.data.profile,
+          weight_log: Array.isArray(json.weight_log) ? json.weight_log : [],
+          favorites: Array.isArray(json.favorites) ? json.favorites : [],
+          meal_feelings: Array.isArray(json.meal_feelings) ? json.meal_feelings : (state.data.meal_feelings || []),
+          food_labels: Array.isArray(json.food_labels) ? json.food_labels : (state.data.food_labels || [])
+        };
+        if (state.data.profile && state.data.profile.feeling_labels) {
+          safeSet(STORAGE_KEYS.FEELING_LABELS, parseFeelingLabels(state.data.profile.feeling_labels));
+        }
+        state.lastSynced = new Date().toLocaleTimeString('en-IN', { timeZone: APP_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST';
+        safeSet(STORAGE_KEYS.CACHE, state.data);
+        const editingProfile = document.activeElement && document.activeElement.closest && document.activeElement.closest('#profileForm');
+        if (!editingProfile) {
+          renderAll();
+        } else {
+          updateSyncUI();
+        }
+        showToast('Synced cleanly with Google Sheet!');
+      } catch (err) {
+        showToast(`Sync failed: ${err && err.message ? err.message : 'check your GAS URL & web app permissions.'}`);
+      }
+    }
+
+    async function pushMutation(action, data) {
+      safeSet(STORAGE_KEYS.CACHE, state.data);
+      if (!isLiveMode()) return { ok: true, localOnly: true };
+      try {
+        const res = await fetch(state.gasUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, data })
+        });
+        const text = await res.text();
+        let json = null;
+        try { json = JSON.parse(text); } catch (_) {}
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        if (json && json.status === 'error') {
+          throw new Error(json.message || 'Apps Script returned an error');
+        }
+        state.lastSynced = new Date().toLocaleTimeString('en-IN', { timeZone: APP_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST';
+        updateSyncUI();
+        return { ok: true, json };
+      } catch (err) {
+        const msg = err && err.message ? err.message : 'network/CORS error';
+        showToast(`Saved locally; Sheet sync failed (${msg}). Tap Sync to retry.`);
+        return { ok: false, error: msg };
+      }
+    }
+
+    /* ==================== CALCULATIONS ==================== */
+    function getTargets() {
+      const p = state.data.profile || {};
+      return {
+        calories: num(p.target_calories) || 2000,
+        protein: num(p.target_protein_g) || 75,
+        carbs: num(p.target_carbs_g) || 250,
+        fat: num(p.target_fat_g) || 65,
+        fiber: num(p.target_fiber_g) || 30,
+        sugar: num(p.target_sugar_cap_g) || 30,
+        water: num(p.target_water_ml) || 2500,
+        alkaline: num(p.target_alkaline_pct) || 70
+      };
+    }
+
+    function computeDaySummary(isoDate) {
+      const items = state.data.food_log.filter(r => String(r.date) === isoDate);
+      const totals = {
+        calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, water: 0,
+        alkWeight: 0, neuWeight: 0, acidWeight: 0,
+        alkCount: 0, neuCount: 0, acidCount: 0,
+        homeCount: 0, totalCount: items.length
+      };
+      items.forEach(r => {
+        totals.calories += num(r.calories_kcal);
+        totals.protein += num(r.protein_g);
+        totals.carbs += num(r.carbs_g);
+        totals.fat += num(r.fat_g);
+        totals.fiber += num(r.fiber_g);
+        totals.sugar += num(r.sugar_g);
+        totals.water += num(r.water_ml);
+
+        const w = Math.max(num(r.est_grams_or_ml), 1);
+        const nat = String(r.acid_alkaline || 'Neutral').toLowerCase();
+        if (nat.includes('alk')) { totals.alkWeight += w; totals.alkCount += 1; }
+        else if (nat.includes('acid')) { totals.acidWeight += w; totals.acidCount += 1; }
+        else { totals.neuWeight += w; totals.neuCount += 1; }
+
+        if (['home-cooked', 'fruit/nut'].includes(String(r.category || '').toLowerCase())) {
+          totals.homeCount += 1;
+        }
+      });
+
+      const wSum = totals.alkWeight + totals.neuWeight + totals.acidWeight;
+      const cSum = totals.alkCount + totals.neuCount + totals.acidCount;
+
+      totals.alkPctWeight = wSum ? Math.round((totals.alkWeight / wSum) * 100) : 0;
+      totals.neuPctWeight = wSum ? Math.round((totals.neuWeight / wSum) * 100) : 0;
+      totals.acidPctWeight = wSum ? Math.max(0, 100 - totals.alkPctWeight - totals.neuPctWeight) : 0;
+
+      totals.alkPctCount = cSum ? Math.round((totals.alkCount / cSum) * 100) : 0;
+      totals.neuPctCount = cSum ? Math.round((totals.neuCount / cSum) * 100) : 0;
+      totals.acidPctCount = cSum ? Math.max(0, 100 - totals.alkPctCount - totals.neuPctCount) : 0;
+
+      return { items, totals };
+    }
+
+    function calcBmrTdee(h, w, age, sex, activity) {
+      if (!h || !w || !age) return { bmr: 0, tdee: 0 };
+      const bmr = Math.round(10 * w + 6.25 * h - 5 * age + (sex === 'Female' ? -161 : 5));
+      const multMap = { 'Sedentary': 1.2, 'Lightly Active': 1.375, 'Moderately Active': 1.55, 'Very Active': 1.725 };
+      const tdee = Math.round(bmr * (multMap[activity] || 1.375));
+      return { bmr, tdee };
+    }
+
+    /* ==================== RENDER: TODAY ==================== */
+    function renderToday() {
+      document.getElementById('datePicker').value = state.selectedDate;
+      const t = getTargets();
+      const { items, totals } = computeDaySummary(state.selectedDate);
+
+      const pct = t.calories ? Math.round((totals.calories / t.calories) * 100) : 0;
+      const remCal = Math.round(t.calories - totals.calories);
+      const remPro = Math.max(0, Math.round(t.protein - totals.protein));
+      const remFiber = Math.max(0, Math.round(t.fiber - totals.fiber));
+      const remWater = Math.max(0, Math.round(t.water - totals.water));
+
+      document.getElementById('calConsumed').textContent = Math.round(totals.calories);
+      document.getElementById('calTarget').textContent = Math.round(t.calories);
+      document.getElementById('caloriePctBadge').textContent = `${pct}%`;
+
+      const remEl = document.getElementById('calRemaining');
+      if (remCal >= 0) {
+        remEl.textContent = `${remCal} kcal left`;
+        remEl.className = 'text-xs font-semibold text-emerald-600 mt-1';
+      } else {
+        remEl.textContent = `${Math.abs(remCal)} kcal over`;
+        remEl.className = 'text-xs font-semibold text-rose-600 mt-1';
+      }
+
+      // Coach Banner
+      const goalMode = (state.data.profile && state.data.profile.goal_mode) || 'Maintenance';
+      document.getElementById('adherencePill').textContent = `${goalMode} Mode`;
+      if (totals.totalCount === 0) {
+        document.getElementById('coachSummary').textContent = `No meals logged for ${state.selectedDate} yet. Target: ${t.calories} kcal & ${t.alkaline}% Alkaline.`;
+      } else if (remCal >= 0) {
+        document.getElementById('coachSummary').textContent = `${remCal} kcal, ${remPro}g protein, ${remFiber}g fiber, and ${remWater} ml water left today.`;
+      } else {
+        document.getElementById('coachSummary').textContent = `${Math.abs(remCal)} kcal above target today — focus on hydration (${remWater} ml left) & light alkaline foods.`;
+      }
+
+      // Quick stats
+      const uniqueMeals = new Set(items.map(i => i.meal_id || i.meal_type)).size;
+      document.getElementById('statMealCount').textContent = uniqueMeals;
+      document.getElementById('statHomePct').textContent = totals.totalCount ? `${Math.round((totals.homeCount / totals.totalCount) * 100)}%` : '0%';
+      document.getElementById('statWaterTotal').textContent = `${Math.round(totals.water)} ml`;
+
+      // Calorie Ring Chart
+      const ringCtx = document.getElementById('calorieRingChart');
+      if (state.charts.ring) state.charts.ring.destroy();
+      const ringFill = Math.min(totals.calories, t.calories);
+      const ringRem = Math.max(t.calories - totals.calories, 0);
+      state.charts.ring = new Chart(ringCtx, {
+        type: 'doughnut',
+        data: {
+          datasets: [{
+            data: [ringFill, ringRem || (totals.calories > 0 ? 0 : 1)],
+            backgroundColor: [totals.calories > t.calories * 1.1 ? '#e11d48' : '#059669', '#e2e8f0'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '76%',
+          plugins: { legend: { display: false }, tooltip: { enabled: false } }
+        }
+      });
+
+      // Acidic / Alkaline Bar
+      document.getElementById('alkTargetLabel').textContent = `${t.alkaline}% Alkaline`;
+      const alkPct = state.alkMode === 'weight' ? totals.alkPctWeight : totals.alkPctCount;
+      const neuPct = state.alkMode === 'weight' ? totals.neuPctWeight : totals.neuPctCount;
+      const acidPct = state.alkMode === 'weight' ? totals.acidPctWeight : totals.acidPctCount;
+
+      document.getElementById('barAlkaline').style.width = `${alkPct}%`;
+      document.getElementById('barNeutral').style.width = `${neuPct}%`;
+      document.getElementById('barAcidic').style.width = `${acidPct}%`;
+      document.getElementById('pctAlkaline').textContent = `${alkPct}%`;
+      document.getElementById('pctNeutral').textContent = `${neuPct}%`;
+      document.getElementById('pctAcidic').textContent = `${acidPct}%`;
+
+      // Toggle styling
+      document.getElementById('alkModeWeight').className = state.alkMode === 'weight'
+        ? 'px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('alkModeCount').className = state.alkMode === 'count'
+        ? 'px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition';
+
+      // Core Nutrients Bars
+      const bars = [
+        { label: 'Protein', val: totals.protein, target: t.protein, unit: 'g', color: 'bg-indigo-500' },
+        { label: 'Carbs', val: totals.carbs, target: t.carbs, unit: 'g', color: 'bg-amber-500' },
+        { label: 'Fat', val: totals.fat, target: t.fat, unit: 'g', color: 'bg-orange-400' },
+        { label: 'Fiber', val: totals.fiber, target: t.fiber, unit: 'g', color: 'bg-emerald-500' },
+        { label: 'Sugar (Cap)', val: totals.sugar, target: t.sugar, unit: 'g', color: totals.sugar > t.sugar ? 'bg-rose-500' : 'bg-pink-400', isCap: true },
+        { label: 'Water', val: totals.water, target: t.water, unit: 'ml', color: 'bg-sky-500' }
+      ];
+
+      document.getElementById('macroBarsContainer').innerHTML = bars.map(b => {
+        const p = b.target ? Math.min(100, Math.round((b.val / b.target) * 100)) : 0;
+        const warn = b.isCap && b.val > b.target ? '<span class="ml-1 text-[11px] font-semibold text-rose-600">(Over cap)</span>' : '';
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium text-slate-700">${b.label}${warn}</span>
+              <span class="text-slate-600"><strong class="text-slate-900">${Math.round(b.val * 10) / 10}</strong> / ${b.target} ${b.unit}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="${b.color} h-full rounded-full transition-all duration-300" style="width:${p}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Meal Timeline
+      renderMealTimeline(items);
+    }
+
+    function pillForNature(nature) {
+      const n = String(nature || 'Neutral');
+      if (n.toLowerCase().includes('alk')) return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Alkaline</span>`;
+      if (n.toLowerCase().includes('acid')) return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Acidic</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Neutral</span>`;
+    }
+
+    function isPlainWaterItem(r) {
+      const name = String(r.item_name || '').trim().toLowerCase();
+      const cal = num(r.calories_kcal);
+      return (name === 'plain water' || name === 'water' || name === 'drinking water' || name === 'warm water') && cal <= 1;
+    }
+
+    function timeToMinutes(t) {
+      const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+      if (!m) return 9999;
+      return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    }
+
+    function renderFoodRowCard(r, showDateBadge = false) {
+      const isDrink = String(r.meal_type || '').toLowerCase().includes('drink') || String(r.category || '').toLowerCase() === 'beverage';
+      return `
+        <div class="p-3 rounded-xl ${isDrink ? 'bg-sky-50/40 border-sky-100' : 'bg-slate-50/80 border-slate-100'} border flex flex-wrap items-start justify-between gap-2">
+          <div class="space-y-1 min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              ${isDrink ? `<i data-lucide="cup-soda" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>` : ''}
+              <span class="text-sm font-semibold text-slate-900">${escapeHtml(r.item_name)}</span>
+              ${pillForNature(r.acid_alkaline)}
+              ${showDateBadge
+                ? `<button type="button" data-jump-date="${escapeHtml(r.date || '')}" class="btn-jump-date px-2 py-0.5 rounded-md bg-slate-200/70 hover:bg-emerald-100 text-[11px] font-medium text-slate-700 hover:text-emerald-800 transition" title="Open this day">${escapeHtml(r.date || '')} · ${escapeHtml(r.time || '')}</button>
+                   <span class="text-[11px] text-slate-400">${escapeHtml(r.meal_type || '')}</span>`
+                : `<span class="text-[11px] text-slate-400">${escapeHtml(r.time || '')}</span>`
+              }
+            </div>
+            <div class="text-xs text-slate-600">
+              ${escapeHtml(r.portion_qty)} ${escapeHtml(r.portion_unit)} (~${num(r.est_grams_or_ml)} g/ml) · ${escapeHtml(r.category || '')}
+            </div>
+            <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
+              <span><strong class="text-slate-800">${Math.round(num(r.calories_kcal))}</strong> kcal</span>
+              <span>P: ${num(r.protein_g)}g</span>
+              <span>C: ${num(r.carbs_g)}g</span>
+              <span>F: ${num(r.fat_g)}g</span>
+              <span>Fib: ${num(r.fiber_g)}g</span>
+              <span>Sug: ${num(r.sugar_g)}g</span>
+              ${num(r.water_ml) > 0 ? `<span class="text-sky-600 font-medium">Water: ${num(r.water_ml)}ml</span>` : ''}
+            </div>
+            ${r.notes ? `<div class="text-[11px] text-slate-400 italic">${escapeHtml(r.notes)}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-edit-id="${escapeHtml(r.entry_id)}" class="btn-edit-food p-1.5 rounded-lg hover:bg-white text-slate-500 hover:text-emerald-700 transition" title="Edit">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-del-id="${escapeHtml(r.entry_id)}" class="btn-del-food p-1.5 rounded-lg hover:bg-white text-slate-500 hover:text-rose-600 transition" title="Delete">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMealTimeline(items) {
+      const container = document.getElementById('mealTimeline');
+      const heading = document.getElementById('timelineHeading');
+      const q = (state.searchQuery || '').trim().toLowerCase();
+
+      const allFeelings = Array.isArray(state.data.meal_feelings) ? state.data.meal_feelings : [];
+      const findFeelingForMeal = (dateStr, mealId) => {
+        if (!mealId) return null;
+        return allFeelings.find(f => String(f.meal_id) === String(mealId) && (!dateStr || String(f.date) === String(dateStr))) || null;
+      };
+
+      // Mode A: Full-history food search across all logged dates (also searches post-meal feelings & notes)
+      if (q) {
+        heading.textContent = 'Search Results across All Dates';
+        let matches = state.data.food_log.filter(r => {
+          const mf = findFeelingForMeal(r.date, r.meal_id);
+          const hay = [r.item_name, r.category, r.meal_type, r.notes, r.acid_alkaline, r.date, mf ? mf.feelings : '', mf ? mf.note : ''].map(v => String(v || '').toLowerCase()).join(' ');
+          return hay.includes(q);
+        });
+        if (state.alkFilter !== 'ALL') {
+          matches = matches.filter(r => String(r.acid_alkaline) === state.alkFilter);
+        }
+        matches.sort((a, b) => {
+          const dc = String(b.date || '').localeCompare(String(a.date || ''));
+          if (dc !== 0) return dc;
+          return timeToMinutes(b.time) - timeToMinutes(a.time);
+        });
+
+        if (!matches.length) {
+          container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No logged entries matched "<strong>${escapeHtml(state.searchQuery)}</strong>".</div>`;
+          lucide.createIcons();
+          return;
+        }
+
+        const uniqueDays = new Set(matches.map(r => r.date)).size;
+        const totalCal = Math.round(matches.reduce((s, r) => s + num(r.calories_kcal), 0));
+        const avgCal = Math.round(totalCal / matches.length);
+        const avgPro = Math.round((matches.reduce((s, r) => s + num(r.protein_g), 0) / matches.length) * 10) / 10;
+
+        const summaryHtml = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-100 text-xs">
+            <div><span class="text-emerald-700 block text-[11px]">Times Logged</span><strong class="text-slate-900 text-sm">${matches.length}</strong> <span class="text-slate-500">(${uniqueDays} ${uniqueDays === 1 ? 'day' : 'days'})</span></div>
+            <div><span class="text-emerald-700 block text-[11px]">Avg / Serving</span><strong class="text-slate-900 text-sm">${avgCal} kcal</strong></div>
+            <div><span class="text-emerald-700 block text-[11px]">Avg Protein</span><strong class="text-slate-900 text-sm">${avgPro} g</strong></div>
+            <div><span class="text-emerald-700 block text-[11px]">Total Logged</span><strong class="text-slate-900 text-sm">${totalCal} kcal</strong></div>
+          </div>`;
+
+        container.innerHTML = summaryHtml + `<div class="space-y-2">${matches.map(r => renderFoodRowCard(r, true)).join('')}</div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      // Mode B: Selected-day chronological Meal Timeline (non-water drinks with/between meals; Plain Water compact at bottom)
+      heading.textContent = 'Meal Timeline';
+      const filtered = state.alkFilter === 'ALL'
+        ? items
+        : items.filter(i => String(i.acid_alkaline) === state.alkFilter);
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No items logged for this view yet. Tap <strong>+ Log Item</strong> or use your Gemini skill with a meal photo.</div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      const waterItems = filtered.filter(isPlainWaterItem).sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+      const mealAndDrinkItems = filtered.filter(r => !isPlainWaterItem(r)).sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+
+      const sessionMap = new Map();
+      mealAndDrinkItems.forEach((item, idx) => {
+        const key = item.meal_id ? `id:${item.meal_id}` : `solo:${item.meal_type || 'Other'}:${item.time || idx}`;
+        if (!sessionMap.has(key)) sessionMap.set(key, []);
+        sessionMap.get(key).push(item);
+      });
+
+      const sessions = Array.from(sessionMap.values()).map(list => {
+        list.sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+        const times = list.map(i => timeToMinutes(i.time));
+        const hasSolidMeal = list.some(i => String(i.meal_type || '') !== 'Drink / Hydration');
+        return {
+          items: list,
+          minTime: Math.min(...times),
+          maxTime: Math.max(...times),
+          hasSolidMeal
+        };
+      }).sort((a, b) => a.minTime - b.minTime);
+
+      const mergedSessions = [];
+      sessions.forEach(sess => {
+        if (!sess.hasSolidMeal && mergedSessions.length > 0) {
+          const prev = mergedSessions[mergedSessions.length - 1];
+          if (prev.hasSolidMeal && Math.abs(sess.minTime - prev.maxTime) <= 25) {
+            prev.items.push(...sess.items);
+            prev.items.sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+            prev.maxTime = Math.max(prev.maxTime, sess.maxTime);
+            return;
+          }
+        }
+        mergedSessions.push(sess);
+      });
+
+      const sectionsHtml = mergedSessions.map(sess => {
+        const groupItems = sess.items;
+        const primaryMeal = groupItems.find(i => i.meal_type && i.meal_type !== 'Drink / Hydration');
+        const label = primaryMeal ? primaryMeal.meal_type : 'Drink / Beverage';
+        const firstTime = groupItems[0].time || '';
+        const lastTime = groupItems[groupItems.length - 1].time || '';
+        const timeRange = firstTime && lastTime && firstTime !== lastTime ? `${firstTime} – ${lastTime}` : firstTime;
+        const groupCal = Math.round(groupItems.reduce((s, r) => s + num(r.calories_kcal), 0));
+        const groupPro = Math.round(groupItems.reduce((s, r) => s + num(r.protein_g), 0) * 10) / 10;
+
+        const mealId = (groupItems.find(i => i.meal_id) || {}).meal_id || `MEAL-${state.selectedDate.replace(/-/g, '')}-${label.replace(/\s+/g, '')}-${firstTime.replace(/:/g, '')}`;
+        const mf = findFeelingForMeal(state.selectedDate, mealId);
+        const feelingTags = mf && mf.feelings ? String(mf.feelings).split(',').map(s => s.trim()).filter(Boolean) : [];
+        const feelingTriggerHtml = feelingTags.length
+          ? `<button type="button" data-feel-meal-id="${escapeHtml(mealId)}" data-feel-date="${escapeHtml(state.selectedDate)}" data-feel-meal-type="${escapeHtml(label)}" data-feel-time="${escapeHtml(timeRange)}" class="btn-open-feeling inline-flex flex-wrap items-center gap-1 text-[11px] text-violet-700 hover:text-violet-900 transition" title="Edit post-meal feeling">
+              ${feelingTags.map(tag => `<span class="px-2 py-0.5 rounded-full bg-violet-50 border border-violet-200 font-medium">${escapeHtml(tag)}</span>`).join('')}
+            </button>`
+          : `<button type="button" data-feel-meal-id="${escapeHtml(mealId)}" data-feel-date="${escapeHtml(state.selectedDate)}" data-feel-meal-type="${escapeHtml(label)}" data-feel-time="${escapeHtml(timeRange)}" class="btn-open-feeling inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-dashed border-slate-300 hover:border-violet-400 hover:bg-violet-50 text-[11px] text-slate-500 hover:text-violet-700 transition">
+              <i data-lucide="smile-plus" class="w-3 h-3"></i>
+              <span>+ Feeling</span>
+            </button>`;
+
+        return `
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold uppercase tracking-wider ${primaryMeal ? 'text-slate-600' : 'text-sky-700'}">${escapeHtml(label)}</span>
+                ${timeRange ? `<span class="text-[11px] text-slate-400 font-medium">${escapeHtml(timeRange)}</span>` : ''}
+                ${feelingTriggerHtml}
+              </div>
+              <span class="text-slate-500"><strong class="text-slate-800">${groupCal} kcal</strong> · ${groupPro}g protein</span>
+            </div>
+            ${mf && mf.note ? `<div class="px-2.5 py-1.5 rounded-lg bg-violet-50/60 border border-violet-100 text-[11px] text-violet-900 italic">“${escapeHtml(mf.note)}”</div>` : ''}
+            <div class="space-y-2">${groupItems.map(r => renderFoodRowCard(r, false)).join('')}</div>
+          </div>`;
+      }).join('');
+
+      let waterHtml = '';
+      if (waterItems.length) {
+        const totalWaterMl = Math.round(waterItems.reduce((s, r) => s + num(r.water_ml || r.est_grams_or_ml), 0));
+        const chipsHtml = waterItems.map(r => `
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-xs text-slate-700">
+            <i data-lucide="droplets" class="w-3 h-3 text-sky-500"></i>
+            <span class="font-semibold text-sky-800">${Math.round(num(r.water_ml || r.est_grams_or_ml))} ml</span>
+            <span class="text-[11px] text-slate-400">${escapeHtml(r.time || '')}</span>
+            <button data-edit-id="${escapeHtml(r.entry_id)}" class="btn-edit-food text-slate-400 hover:text-emerald-700 ml-0.5" title="Edit"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+            <button data-del-id="${escapeHtml(r.entry_id)}" class="btn-del-food text-slate-400 hover:text-rose-600" title="Delete"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+          </div>
+        `).join('');
+
+        waterHtml = `
+          <div class="pt-3 border-t border-slate-100">
+            <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-100 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold uppercase tracking-wider text-sky-700 inline-flex items-center gap-1.5">
+                  <i data-lucide="droplets" class="w-3.5 h-3.5"></i>
+                  Hydration · Plain Water
+                </span>
+                <span class="text-sky-800 font-semibold">${totalWaterMl} ml (${waterItems.length} ${waterItems.length === 1 ? 'entry' : 'entries'})</span>
+              </div>
+              <div class="flex flex-wrap gap-2">${chipsHtml}</div>
+            </div>
+          </div>`;
+      }
+
+      container.innerHTML = sectionsHtml + waterHtml;
+      lucide.createIcons();
+    }
+
+    /* ==================== RENDER: TRENDS ==================== */
+    function renderTrends() {
+      const days = state.trendRange;
+      const t = getTargets();
+      const labels = [];
+      const calSeries = [];
+      const alkSeries = [];
+      let sumCal = 0, sumPro = 0, sumAlk = 0, sumWater = 0, activeDays = 0;
+
+      const gridEl = document.getElementById('consistencyGrid');
+      gridEl.innerHTML = '';
+
+      for (let i = days - 1; i >= 0; i--) {
+        const iso = todayISO(-i);
+        const { totals } = computeDaySummary(iso);
+        labels.push(iso.slice(5));
+        calSeries.push(Math.round(totals.calories));
+        alkSeries.push(totals.alkPctWeight);
+
+        if (totals.totalCount > 0) {
+          activeDays++;
+          sumCal += totals.calories;
+          sumPro += totals.protein;
+          sumAlk += totals.alkPctWeight;
+          sumWater += totals.water;
+        }
+
+        // Consistency tile
+        let tileColor = 'bg-slate-100 text-slate-400';
+        if (totals.totalCount > 0) {
+          const ratio = totals.calories / t.calories;
+          if (ratio >= 0.9 && ratio <= 1.1) tileColor = 'bg-emerald-500 text-white';
+          else if (ratio >= 0.75 && ratio <= 1.25) tileColor = 'bg-amber-400 text-amber-950';
+          else tileColor = 'bg-rose-400 text-white';
+        }
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = `rounded-lg p-2 text-center text-[11px] font-semibold transition hover:opacity-85 ${tileColor}`;
+        tile.title = `${iso}: ${Math.round(totals.calories)} kcal`;
+        tile.innerHTML = `<div>${iso.slice(8)}</div>`;
+        tile.addEventListener('click', () => {
+          state.selectedDate = iso;
+          switchTab('today');
+        });
+        gridEl.appendChild(tile);
+      }
+
+      document.getElementById('kpiAvgCal').textContent = activeDays ? `${Math.round(sumCal / activeDays)} kcal` : '0 kcal';
+      document.getElementById('kpiAvgPro').textContent = activeDays ? `${Math.round(sumPro / activeDays)} g` : '0 g';
+      document.getElementById('kpiAvgAlk').textContent = activeDays ? `${Math.round(sumAlk / activeDays)}%` : '0%';
+      document.getElementById('kpiAvgWater').textContent = activeDays ? `${Math.round(sumWater / activeDays)} ml` : '0 ml';
+
+      // Calorie Trend Chart
+      if (state.charts.trendCal) state.charts.trendCal.destroy();
+      state.charts.trendCal = new Chart(document.getElementById('trendCaloriesChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Consumed (kcal)', data: calSeries, backgroundColor: '#059669', borderRadius: 6 },
+            { label: 'Target', data: labels.map(() => t.calories), type: 'line', borderColor: '#64748b', borderDash: [5, 5], pointRadius: 0, fill: false }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+
+      // Alkaline Trend Chart
+      if (state.charts.trendAlk) state.charts.trendAlk.destroy();
+      state.charts.trendAlk = new Chart(document.getElementById('trendAlkalineChart'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Alkaline %', data: alkSeries, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.3 },
+            { label: 'Target %', data: labels.map(() => t.alkaline), borderColor: '#f59e0b', borderDash: [5, 5], pointRadius: 0, fill: false }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+      });
+
+      // Top Calorie Sources
+      const cutoff = todayISO(-(days - 1));
+      const itemMap = {};
+      state.data.food_log.filter(r => String(r.date) >= cutoff).forEach(r => {
+        const k = r.item_name || 'Item';
+        itemMap[k] = (itemMap[k] || 0) + num(r.calories_kcal);
+      });
+      const top = Object.entries(itemMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      document.getElementById('topSourcesList').innerHTML = top.length
+        ? top.map(([name, cal]) => `<div class="flex justify-between"><span class="text-slate-700 truncate pr-2">${escapeHtml(name)}</span><strong class="text-slate-900 shrink-0">${Math.round(cal)} kcal</strong></div>`).join('')
+        : '<div class="text-slate-400">Log meals to see your top sources.</div>';
+
+      // Weight Chart
+      const weights = [...(state.data.weight_log || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const latest = weights.length ? weights[weights.length - 1] : null;
+      document.getElementById('latestWeightBadge').textContent = latest ? `${latest.weight_kg} kg` : '-- kg';
+      document.getElementById('weightDate').value = todayISO(0);
+
+      if (state.charts.weight) state.charts.weight.destroy();
+      state.charts.weight = new Chart(document.getElementById('weightTrendChart'), {
+        type: 'line',
+        data: {
+          labels: weights.map(w => String(w.date).slice(5)),
+          datasets: [{ label: 'Weight (kg)', data: weights.map(w => num(w.weight_kg)), borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.1)', fill: true, tension: 0.25 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+      renderFeelingsSummary(days);
+    }
+
+    function renderFeelingsSummary(days) {
+      const countEl = document.getElementById('feelingsSummaryCount');
+      const bodyEl = document.getElementById('feelingsSummaryBody');
+      if (!countEl || !bodyEl) return;
+
+      const daySet = new Set(days);
+      const list = (state.data.meal_feelings || []).filter(f => daySet.has(String(f.date)));
+      countEl.textContent = `${list.length} ${list.length === 1 ? 'check-in' : 'check-ins'}`;
+
+      if (!list.length) {
+        bodyEl.innerHTML = `<div class="text-xs text-slate-400 py-3">No post-meal feelings logged in the last ${days.length} days yet. Tap <strong>+ Feeling</strong> on any meal in the Today tab whenever you want to record how you felt.</div>`;
+        return;
+      }
+
+      const tagCounts = {};
+      list.forEach(f => {
+        String(f.feelings || '').split(',').map(s => s.trim()).filter(Boolean).forEach(tag => {
+          tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+        });
+      });
+
+      const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+      const maxCount = sortedTags.length ? sortedTags[0][1] : 1;
+
+      const barsHtml = sortedTags.slice(0, 8).map(([tag, cnt]) => {
+        const pct = Math.round((cnt / maxCount) * 100);
+        const low = tag.toLowerCase();
+        const barColor = (low.includes('satisf') || low.includes('light') || low.includes('energ') || low.includes('comfort'))
+          ? 'bg-emerald-500'
+          : (low.includes('overate') || low.includes('acid') || low.includes('bloat') || low.includes('crav') || low.includes('sleep') || low.includes('hungry'))
+            ? 'bg-amber-500'
+            : 'bg-violet-500';
+        return `
+          <div class="space-y-1 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-medium text-slate-700">${escapeHtml(tag)}</span>
+              <span class="text-slate-500 font-semibold">${cnt} ${cnt === 1 ? 'meal' : 'meals'}</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full ${barColor}" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      const recentNotes = list
+        .filter(f => f.note && String(f.note).trim())
+        .slice(-3)
+        .reverse()
+        .map(f => `<li class="text-[11px] text-slate-600"><strong class="text-slate-800">${escapeHtml(f.date)} · ${escapeHtml(f.meal_type || 'Meal')}:</strong> ${escapeHtml(f.feelings)} — <span class="italic">${escapeHtml(f.note)}</span></li>`)
+        .join('');
+
+      bodyEl.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">${barsHtml}</div>
+        ${recentNotes ? `<div class="pt-3 border-t border-slate-100 space-y-1"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Recent Notes</div><ul class="space-y-1">${recentNotes}</ul></div>` : ''}
+      `;
+    }
+
+    /* ==================== RENDER: FAVORITES ==================== */
+    function renderFavorites() {
+      const grid = document.getElementById('favoritesGrid');
+      const favs = state.data.favorites || [];
+      if (!favs.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-400">No favorites saved yet. Add your everyday home meals for one-tap logging.</div>`;
+        return;
+      }
+      grid.innerHTML = favs.map(f => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900">${escapeHtml(f.item_name)}</h3>
+              ${pillForNature(f.acid_alkaline)}
+            </div>
+            <div class="text-xs text-slate-500">${escapeHtml(f.default_portion)} (~${num(f.est_grams_or_ml)} g/ml)</div>
+            <div class="text-xs text-slate-600 pt-1">
+              <strong class="text-slate-900">${Math.round(num(f.calories_kcal))} kcal</strong> · P ${num(f.protein_g)}g · C ${num(f.carbs_g)}g · F ${num(f.fat_g)}g · Fib ${num(f.fiber_g)}g
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <button data-log-fav="${escapeHtml(f.fav_id)}" class="btn-log-fav px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">+ Log Today</button>
+            <button data-del-fav="${escapeHtml(f.fav_id)}" class="btn-del-fav p-1.5 rounded-lg text-slate-400 hover:text-rose-600 transition" title="Remove"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+      `).join('');
+      renderFoodLabels();
+      lucide.createIcons();
+    }
+
+    function renderFoodLabels() {
+      const grid = document.getElementById('foodLabelsGrid');
+      if (!grid) return;
+      const q = (document.getElementById('labelSearchInput')?.value || '').trim().toLowerCase();
+      let labels = Array.isArray(state.data.food_labels) ? state.data.food_labels : [];
+      if (q) {
+        labels = labels.filter(l => [l.item_name, l.brand, l.category, l.notes, l.acid_alkaline].map(v => String(v || '').toLowerCase()).join(' ').includes(q));
+      }
+      if (!labels.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-400">No saved food labels match. Snap a product nutrition label in chat or tap <strong>Add Label</strong> above.</div>`;
+        return;
+      }
+      grid.innerHTML = labels.map(l => {
+        const sg = num(l.serving_size_g) || 100;
+        const factor = sg / 100;
+        const servKcal = Math.round(num(l.kcal_per_100g) * factor);
+        const servPro = Math.round(num(l.protein_per_100g) * factor * 10) / 10;
+        const servFib = Math.round(num(l.fiber_per_100g) * factor * 10) / 10;
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold text-slate-900">${escapeHtml(l.brand ? `${l.brand} ${l.item_name}` : l.item_name)}</div>
+                  <div class="text-[11px] text-slate-500">Serving: <strong>${escapeHtml(l.serving_unit || '')}</strong> (${sg} g/ml) · ${escapeHtml(l.category || '')}</div>
+                </div>
+                ${pillForNature(l.acid_alkaline)}
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-100">
+                  <div class="text-slate-400 font-semibold uppercase text-[10px]">Per Serving (${sg}g)</div>
+                  <div class="text-slate-800 font-bold">${servKcal} kcal</div>
+                  <div class="text-slate-500">P: ${servPro}g · Fib: ${servFib}g</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-100">
+                  <div class="text-slate-400 font-semibold uppercase text-[10px]">Per 100 g/ml</div>
+                  <div class="text-slate-800 font-bold">${Math.round(num(l.kcal_per_100g))} kcal</div>
+                  <div class="text-slate-500">P:${num(l.protein_per_100g)} C:${num(l.carbs_per_100g)} F:${num(l.fat_per_100g)}</div>
+                </div>
+              </div>
+              ${l.notes ? `<div class="text-[11px] text-slate-400 italic">${escapeHtml(l.notes)}</div>` : ''}
+            </div>
+            <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
+              <button type="button" data-edit-lbl="${escapeHtml(l.label_id)}" class="btn-edit-lbl px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-medium transition">Edit</button>
+              <button type="button" data-del-lbl="${escapeHtml(l.label_id)}" class="btn-del-lbl px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-500 text-xs font-medium transition">Delete</button>
+            </div>
+          </div>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    /* ==================== RENDER: PROFILE ==================== */
+    function renderProfile() {
+      const p = state.data.profile || {};
+      document.getElementById('gasUrlInput').value = state.gasUrl || '';
+      document.getElementById('profHeight').value = p.height_cm || '';
+      document.getElementById('profWeight').value = p.weight_kg || '';
+      document.getElementById('profAge').value = p.age || '';
+      document.getElementById('profSex').value = p.sex || 'Male';
+      document.getElementById('profActivity').value = p.activity_level || 'Lightly Active';
+      document.getElementById('profGoal').value = p.goal_mode || 'Maintenance';
+
+      const { bmr, tdee } = calcBmrTdee(num(p.height_cm), num(p.weight_kg), num(p.age), p.sex || 'Male', p.activity_level || 'Lightly Active');
+      document.getElementById('calcBmrDisplay').textContent = bmr ? `${bmr} kcal/day` : '-- kcal/day';
+      document.getElementById('calcTdeeDisplay').textContent = tdee ? `${tdee} kcal/day` : '-- kcal/day';
+
+      const t = getTargets();
+      document.getElementById('tgtCal').value = t.calories;
+      document.getElementById('tgtPro').value = t.protein;
+      document.getElementById('tgtCarb').value = t.carbs;
+      document.getElementById('tgtFat').value = t.fat;
+      document.getElementById('tgtFiber').value = t.fiber;
+      document.getElementById('tgtSugar').value = t.sugar;
+      document.getElementById('tgtWater').value = t.water;
+      document.getElementById('tgtAlk').value = t.alkaline;
+      renderFeelingLabelsManager();
+    }
+
+    function renderFeelingLabelsManager() {
+      const wrap = document.getElementById('feelingLabelsManager');
+      if (!wrap) return;
+      const labels = getFeelingLabels();
+      if (!labels.length) {
+        wrap.innerHTML = `<div class="text-xs text-slate-400 py-2">No labels configured. Add one above or tap Reset Defaults.</div>`;
+        return;
+      }
+      wrap.innerHTML = labels.map((item, idx) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="px-2 py-0.5 rounded-full bg-violet-50 border border-violet-200 text-violet-800 font-semibold">${escapeHtml(item.label)}</span>
+            <span class="text-[11px] text-slate-400">${escapeHtml(item.group)}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-edit-label-idx="${idx}" class="btn-edit-feeling-label p-1.5 rounded-lg hover:bg-white text-slate-500 hover:text-emerald-700 transition" title="Edit label">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" data-del-label-idx="${idx}" class="btn-del-feeling-label p-1.5 rounded-lg hover:bg-white text-slate-500 hover:text-rose-600 transition" title="Delete label">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    async function saveFeelingLabels(labels) {
+      safeSet(STORAGE_KEYS.FEELING_LABELS, labels);
+      if (!state.data.profile) state.data.profile = {};
+      state.data.profile.feeling_labels = JSON.stringify(labels);
+      renderFeelingLabelsManager();
+      const res = await pushMutation('update_profile', state.data.profile);
+      if (res && res.ok) {
+        showToast(res.localOnly ? 'Feeling labels updated locally.' : 'Feeling labels synced to Google Sheet!');
+      }
+    }
+
+    /* ==================== TABS & MASTER RENDER ==================== */
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-white text-emerald-700 shadow-sm transition'
+          : 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+      });
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'mob-nav-btn py-2.5 flex flex-col items-center gap-0.5 text-emerald-700 font-semibold'
+          : 'mob-nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-500';
+      });
+
+      if (tabName === 'today') renderToday();
+      if (tabName === 'trends') renderTrends();
+      if (tabName === 'favorites') renderFavorites();
+      if (tabName === 'profile') renderProfile();
+    }
+
+    function renderAll() {
+      updateSyncUI();
+      switchTab(state.activeTab);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    /* ==================== EVENT LISTENERS ==================== */
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btnGoToSync').addEventListener('click', () => switchTab('profile'));
+    document.getElementById('btnSyncNow').addEventListener('click', syncFromSheet);
+
+    document.getElementById('datePicker').addEventListener('change', (e) => {
+      if (e.target.value) { state.selectedDate = e.target.value; renderToday(); }
+    });
+    document.getElementById('btnPrevDay').addEventListener('click', () => {
+      const d = new Date(state.selectedDate + 'T00:00:00');
+      d.setDate(d.getDate() - 1);
+      state.selectedDate = d.toISOString().slice(0, 10);
+      renderToday();
+    });
+    document.getElementById('btnNextDay').addEventListener('click', () => {
+      const d = new Date(state.selectedDate + 'T00:00:00');
+      d.setDate(d.getDate() + 1);
+      state.selectedDate = d.toISOString().slice(0, 10);
+      renderToday();
+    });
+    document.getElementById('btnToday').addEventListener('click', () => {
+      state.selectedDate = todayISO(0);
+      renderToday();
+    });
+
+    // Quick Water
+    function logQuickWater(ml) {
+      const nowTime = nowTimeIST();
+      const entry = {
+        entry_id: `FOOD-${state.selectedDate.replace(/-/g, '')}-${Date.now().toString().slice(-3)}`,
+        meal_id: `MEAL-${state.selectedDate.replace(/-/g, '')}-W`,
+        date: state.selectedDate,
+        time: nowTime,
+        meal_type: 'Drink / Hydration',
+        item_name: 'Plain Water',
+        category: 'Beverage',
+        portion_qty: ml / 250,
+        portion_unit: 'glass',
+        est_grams_or_ml: ml,
+        calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, sugar_g: 0,
+        water_ml: ml,
+        acid_alkaline: 'Neutral',
+        source_type: 'Text',
+        confidence: 'High',
+        notes: 'Quick water log from app'
+      };
+      state.data.food_log.push(entry);
+      renderToday();
+      pushMutation('add_food', entry);
+      showToast(`+${ml} ml water logged!`);
+    }
+    document.getElementById('btnQuickWater250').addEventListener('click', () => logQuickWater(250));
+    document.getElementById('btnQuickWater500').addEventListener('click', () => logQuickWater(500));
+
+    // Alkaline Mode & Filter
+    document.getElementById('alkModeWeight').addEventListener('click', () => { state.alkMode = 'weight'; renderToday(); });
+    document.getElementById('alkModeCount').addEventListener('click', () => { state.alkMode = 'count'; renderToday(); });
+    document.getElementById('filterAlk').addEventListener('change', (e) => { state.alkFilter = e.target.value; renderToday(); });
+
+    const foodSearchInput = document.getElementById('foodSearchInput');
+    const btnClearFoodSearch = document.getElementById('btnClearFoodSearch');
+    foodSearchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      btnClearFoodSearch.classList.toggle('hidden', !state.searchQuery.trim());
+      renderToday();
+    });
+    btnClearFoodSearch.addEventListener('click', () => {
+      state.searchQuery = '';
+      foodSearchInput.value = '';
+      btnClearFoodSearch.classList.add('hidden');
+      renderToday();
+    });
+
+    // Trend Range Buttons
+    document.querySelectorAll('.range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.trendRange = parseInt(btn.dataset.range, 10);
+        document.querySelectorAll('.range-btn').forEach(b => {
+          b.className = b === btn
+            ? 'range-btn px-3 py-1.5 rounded-md font-semibold bg-white text-slate-900 shadow-sm'
+            : 'range-btn px-3 py-1.5 rounded-md font-semibold text-slate-600';
+        });
+        renderTrends();
+      });
+    });
+
+    // Food Modal
+    const foodModal = document.getElementById('foodModal');
+    function openFoodModal(existing = null) {
+      document.getElementById('foodModalTitle').textContent = existing ? 'Edit Logged Item' : 'Log Food or Drink';
+      document.getElementById('fEntryId').value = existing ? existing.entry_id : '';
+      document.getElementById('fDate').value = existing ? existing.date : state.selectedDate;
+      document.getElementById('fTime').value = existing ? existing.time : nowTimeIST();
+      document.getElementById('fMealType').value = existing ? existing.meal_type : 'Lunch';
+      document.getElementById('fCategory').value = existing ? existing.category : 'Home-cooked';
+      document.getElementById('fName').value = existing ? existing.item_name : '';
+      document.getElementById('fQty').value = existing ? existing.portion_qty : 1;
+      document.getElementById('fUnit').value = existing ? existing.portion_unit : 'medium katori';
+      document.getElementById('fGrams').value = existing ? existing.est_grams_or_ml : 150;
+      document.getElementById('fCal').value = existing ? existing.calories_kcal : 0;
+      document.getElementById('fPro').value = existing ? existing.protein_g : 0;
+      document.getElementById('fCarb').value = existing ? existing.carbs_g : 0;
+      document.getElementById('fFat').value = existing ? existing.fat_g : 0;
+      document.getElementById('fFiber').value = existing ? existing.fiber_g : 0;
+      document.getElementById('fSugar').value = existing ? existing.sugar_g : 0;
+      document.getElementById('fWater').value = existing ? existing.water_ml : 0;
+      document.getElementById('fNature').value = existing ? existing.acid_alkaline : 'Alkaline';
+      document.getElementById('fNotes').value = existing ? (existing.notes || '') : '';
+      foodModal.classList.remove('hidden');
+    }
+    document.getElementById('btnOpenAddModal').addEventListener('click', () => openFoodModal(null));
+    document.getElementById('btnCloseFoodModal').addEventListener('click', () => foodModal.classList.add('hidden'));
+    document.getElementById('btnCancelFoodModal').addEventListener('click', () => foodModal.classList.add('hidden'));
+
+    document.getElementById('foodForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('fEntryId').value;
+      const d = document.getElementById('fDate').value;
+      const entry = {
+        entry_id: editId || `FOOD-${d.replace(/-/g, '')}-${Date.now().toString().slice(-3)}`,
+        meal_id: `MEAL-${d.replace(/-/g, '')}-01`,
+        date: d,
+        time: document.getElementById('fTime').value,
+        meal_type: document.getElementById('fMealType').value,
+        item_name: document.getElementById('fName').value.trim(),
+        category: document.getElementById('fCategory').value,
+        portion_qty: num(document.getElementById('fQty').value),
+        portion_unit: document.getElementById('fUnit').value.trim(),
+        est_grams_or_ml: num(document.getElementById('fGrams').value),
+        calories_kcal: num(document.getElementById('fCal').value),
+        protein_g: num(document.getElementById('fPro').value),
+        carbs_g: num(document.getElementById('fCarb').value),
+        fat_g: num(document.getElementById('fFat').value),
+        fiber_g: num(document.getElementById('fFiber').value),
+        sugar_g: num(document.getElementById('fSugar').value),
+        water_ml: num(document.getElementById('fWater').value),
+        acid_alkaline: document.getElementById('fNature').value,
+        source_type: 'Text',
+        confidence: 'Medium',
+        notes: document.getElementById('fNotes').value.trim()
+      };
+
+      if (editId) {
+        const idx = state.data.food_log.findIndex(r => r.entry_id === editId);
+        if (idx !== -1) state.data.food_log[idx] = entry;
+        pushMutation('update_food', entry);
+        showToast('Entry updated.');
+      } else {
+        state.data.food_log.push(entry);
+        pushMutation('add_food', entry);
+        showToast('Item logged!');
+      }
+      foodModal.classList.add('hidden');
+      state.selectedDate = d;
+      renderToday();
+    });
+
+    // Delegated Edit / Delete on Meal Timeline
+    document.getElementById('mealTimeline').addEventListener('click', (e) => {
+      const editBtn = e.target.closest('.btn-edit-food');
+      if (editBtn) {
+        const item = state.data.food_log.find(r => r.entry_id === editBtn.dataset.editId);
+        if (item) openFoodModal(item);
+        return;
+      }
+      const jumpBtn = e.target.closest('.btn-jump-date');
+      if (jumpBtn && jumpBtn.dataset.jumpDate) {
+        state.selectedDate = jumpBtn.dataset.jumpDate;
+        state.searchQuery = '';
+        foodSearchInput.value = '';
+        btnClearFoodSearch.classList.add('hidden');
+        renderToday();
+        return;
+      }
+      const delBtn = e.target.closest('.btn-del-food');
+      if (delBtn) {
+        const id = delBtn.dataset.delId;
+        state.data.food_log = state.data.food_log.filter(r => r.entry_id !== id);
+        renderToday();
+        pushMutation('delete_food', { entry_id: id });
+        showToast('Entry deleted.');
+      }
+    });
+
+    // Weight Form
+    document.getElementById('weightForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rec = {
+        date: document.getElementById('weightDate').value,
+        weight_kg: num(document.getElementById('weightKg').value),
+        notes: document.getElementById('weightNotes').value.trim()
+      };
+      state.data.weight_log.push(rec);
+      document.getElementById('weightKg').value = '';
+      document.getElementById('weightNotes').value = '';
+      renderTrends();
+      pushMutation('add_weight', rec);
+      showToast('Weight logged!');
+    });
+
+    // Favorites Modal & Delegated Actions
+    const favModal = document.getElementById('favModal');
+    document.getElementById('btnOpenFavModal').addEventListener('click', () => favModal.classList.remove('hidden'));
+    document.getElementById('btnCloseFavModal').addEventListener('click', () => favModal.classList.add('hidden'));
+    document.getElementById('btnCancelFavModal').addEventListener('click', () => favModal.classList.add('hidden'));
+
+    document.getElementById('favForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fav = {
+        fav_id: `FAV-${Date.now().toString().slice(-4)}`,
+        item_name: document.getElementById('favName').value.trim(),
+        default_portion: document.getElementById('favPortion').value.trim(),
+        est_grams_or_ml: num(document.getElementById('favGrams').value),
+        calories_kcal: num(document.getElementById('favCal').value),
+        protein_g: num(document.getElementById('favPro').value),
+        carbs_g: num(document.getElementById('favCarb').value),
+        fat_g: num(document.getElementById('favFat').value),
+        fiber_g: num(document.getElementById('favFiber').value),
+        sugar_g: num(document.getElementById('favSugar').value),
+        water_ml: num(document.getElementById('favWater').value),
+        acid_alkaline: document.getElementById('favNature').value
+      };
+      state.data.favorites.push(fav);
+      favModal.classList.add('hidden');
+      e.target.reset();
+      renderFavorites();
+      pushMutation('add_favorite', fav);
+      showToast('Favorite saved!');
+    });
+
+    document.getElementById('favoritesGrid').addEventListener('click', (e) => {
+      const logBtn = e.target.closest('.btn-log-fav');
+      if (logBtn) {
+        const fav = state.data.favorites.find(f => f.fav_id === logBtn.dataset.logFav);
+        if (!fav) return;
+        const d = todayISO(0);
+        const entry = {
+          entry_id: `FOOD-${d.replace(/-/g, '')}-${Date.now().toString().slice(-3)}`,
+          meal_id: `MEAL-${d.replace(/-/g, '')}-FAV`,
+          date: d,
+          time: nowTimeIST(),
+          meal_type: num(fav.water_ml) >= 100 && num(fav.calories_kcal) <= 100 ? 'Drink / Hydration' : 'Snack',
+          item_name: fav.item_name,
+          category: 'Home-cooked',
+          portion_qty: 1,
+          portion_unit: fav.default_portion,
+          est_grams_or_ml: num(fav.est_grams_or_ml),
+          calories_kcal: num(fav.calories_kcal),
+          protein_g: num(fav.protein_g),
+          carbs_g: num(fav.carbs_g),
+          fat_g: num(fav.fat_g),
+          fiber_g: num(fav.fiber_g),
+          sugar_g: num(fav.sugar_g),
+          water_ml: num(fav.water_ml),
+          acid_alkaline: fav.acid_alkaline,
+          source_type: 'Favorite',
+          confidence: 'High',
+          notes: 'Logged from Favorites'
+        };
+        state.data.food_log.push(entry);
+        pushMutation('add_food', entry);
+        showToast(`Logged "${fav.item_name}" for today!`);
+        return;
+      }
+      const delBtn = e.target.closest('.btn-del-fav');
+      if (delBtn) {
+        const id = delBtn.dataset.delFav;
+        state.data.favorites = state.data.favorites.filter(f => f.fav_id !== id);
+        renderFavorites();
+        pushMutation('delete_favorite', { fav_id: id });
+        showToast('Favorite removed.');
+      }
+    });
+
+    // Profile & GAS Settings
+    document.getElementById('btnRecalcTargets').addEventListener('click', () => {
+      const h = num(document.getElementById('profHeight').value);
+      const w = num(document.getElementById('profWeight').value);
+      const age = num(document.getElementById('profAge').value);
+      const sex = document.getElementById('profSex').value;
+      const act = document.getElementById('profActivity').value;
+      const goal = document.getElementById('profGoal').value;
+
+      if (!h || !w || !age) {
+        showToast('Enter height, weight, and age first.');
+        return;
+      }
+      const { bmr, tdee } = calcBmrTdee(h, w, age, sex, act);
+      document.getElementById('calcBmrDisplay').textContent = `${bmr} kcal/day`;
+      document.getElementById('calcTdeeDisplay').textContent = `${tdee} kcal/day`;
+
+      let cal = tdee;
+      if (goal === 'Fat Loss') cal = Math.max(1300, tdee - 400);
+      if (goal === 'Muscle Gain') cal = tdee + 250;
+
+      const pro = Math.round(w * (goal === 'Muscle Gain' ? 1.4 : 1.1));
+      const fat = Math.round((cal * 0.27) / 9);
+      const carbs = Math.max(80, Math.round((cal - pro * 4 - fat * 9) / 4));
+      const water = Math.round((w * 35) / 50) * 50;
+
+      document.getElementById('tgtCal').value = cal;
+      document.getElementById('tgtPro').value = pro;
+      document.getElementById('tgtCarb').value = carbs;
+      document.getElementById('tgtFat').value = fat;
+      document.getElementById('tgtFiber').value = sex === 'Female' ? 28 : 34;
+      document.getElementById('tgtSugar').value = 30;
+      document.getElementById('tgtWater').value = Math.max(2000, water);
+      showToast('Targets recalculated! Tap Save Profile to apply.');
+    });
+
+    ['profHeight', 'profWeight', 'profAge', 'profSex', 'profActivity'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const h = num(document.getElementById('profHeight').value);
+        const w = num(document.getElementById('profWeight').value);
+        const age = num(document.getElementById('profAge').value);
+        const sex = document.getElementById('profSex').value;
+        const act = document.getElementById('profActivity').value;
+        const { bmr, tdee } = calcBmrTdee(h, w, age, sex, act);
+        document.getElementById('calcBmrDisplay').textContent = bmr ? `${bmr} kcal/day` : '-- kcal/day';
+        document.getElementById('calcTdeeDisplay').textContent = tdee ? `${tdee} kcal/day` : '-- kcal/day';
+      });
+    });
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('btnSaveProfile');
+      const h = num(document.getElementById('profHeight').value);
+      const w = num(document.getElementById('profWeight').value);
+      const age = num(document.getElementById('profAge').value);
+      const sex = document.getElementById('profSex').value;
+      const act = document.getElementById('profActivity').value;
+      const { bmr, tdee } = calcBmrTdee(h, w, age, sex, act);
+
+      state.data.profile = {
+        height_cm: h || '',
+        weight_kg: w || '',
+        age: age || '',
+        sex,
+        activity_level: act,
+        goal_mode: document.getElementById('profGoal').value,
+        bmr_kcal: bmr || '',
+        tdee_kcal: tdee || '',
+        target_calories: num(document.getElementById('tgtCal').value),
+        target_protein_g: num(document.getElementById('tgtPro').value),
+        target_carbs_g: num(document.getElementById('tgtCarb').value),
+        target_fat_g: num(document.getElementById('tgtFat').value),
+        target_fiber_g: num(document.getElementById('tgtFiber').value),
+        target_sugar_cap_g: num(document.getElementById('tgtSugar').value),
+        target_water_ml: num(document.getElementById('tgtWater').value),
+        target_alkaline_pct: num(document.getElementById('tgtAlk').value),
+        updated_at: todayISO(0),
+        feeling_labels: JSON.stringify(getFeelingLabels())
+      };
+
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = isLiveMode() ? 'Saving to Sheet...' : 'Saving...';
+      }
+      renderProfile();
+      const res = await pushMutation('update_profile', state.data.profile);
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Profile & Targets';
+      }
+      if (res && res.ok) {
+        if (res.json && res.json.profile && Object.keys(res.json.profile).length) {
+          state.data.profile = res.json.profile;
+          safeSet(STORAGE_KEYS.CACHE, state.data);
+          renderProfile();
+        }
+        showToast(res.localOnly ? 'Profile saved locally (Demo Mode).' : 'Profile & daily targets saved to Google Sheet!');
+      }
+    });
+
+    document.getElementById('btnSaveGasUrl').addEventListener('click', () => {
+      const url = document.getElementById('gasUrlInput').value.trim();
+      if (!url.startsWith('https://')) {
+        showToast('Please enter a valid https:// Google Apps Script Web App URL.');
+        return;
+      }
+      state.gasUrl = url;
+      safeSet(STORAGE_KEYS.GAS_URL, url);
+      updateSyncUI();
+      syncFromSheet();
+    });
+
+    document.getElementById('btnResetGasUrl').addEventListener('click', () => {
+      state.gasUrl = DEFAULT_GAS_URL;
+      safeSet(STORAGE_KEYS.GAS_URL, DEFAULT_GAS_URL);
+      document.getElementById('gasUrlInput').value = DEFAULT_GAS_URL;
+      updateSyncUI();
+      syncFromSheet();
+    });
+
+    document.getElementById('btnUseDemo').addEventListener('click', () => {
+      state.gasUrl = '';
+      safeSet(STORAGE_KEYS.GAS_URL, '');
+      state.data = buildDemoData();
+      safeSet(STORAGE_KEYS.CACHE, state.data);
+      renderAll();
+      showToast('Switched to Demo Mode.');
+    });
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const headers = ['entry_id','meal_id','date','time','meal_type','item_name','category','portion_qty','portion_unit','est_grams_or_ml','calories_kcal','protein_g','carbs_g','fat_g','fiber_g','sugar_g','water_ml','acid_alkaline','source_type','confidence','notes'];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.join(',')].concat(
+        state.data.food_log.map(r => headers.map(h => esc(r[h])).join(','))
+      );
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `food_journal_${todayISO(0)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported Food Log CSV.');
+    });
+
+    /* ==================== POST-MEAL FEELING MODAL & LABELS ==================== */
+    const feelingModal = document.getElementById('feelingModal');
+    let selectedFeelingSet = new Set();
+
+    function renderFeelingModalChips() {
+      const labels = getFeelingLabels();
+      const grouped = {};
+      labels.forEach(item => {
+        const g = item.group || 'Other';
+        if (!grouped[g]) grouped[g] = [];
+        grouped[g].push(item.label);
+      });
+      // Also include any previously logged custom tag that was later deleted so it can be toggled off
+      selectedFeelingSet.forEach(tag => {
+        if (!labels.some(l => l.label === tag)) {
+          if (!grouped['Other']) grouped['Other'] = [];
+          grouped['Other'].push(tag);
+        }
+      });
+
+      const container = document.getElementById('feelingChipGroups');
+      container.innerHTML = Object.entries(grouped).map(([groupName, tags]) => `
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${escapeHtml(groupName)}</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${tags.map(tag => {
+              const active = selectedFeelingSet.has(tag);
+              return `<button type="button" data-feeling-chip="${escapeHtml(tag)}" class="btn-feeling-chip px-3 py-1.5 rounded-full text-xs font-medium border transition ${active ? 'bg-violet-600 text-white border-violet-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-violet-300 hover:bg-violet-50'}">${escapeHtml(tag)}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openFeelingModal(dateStr, mealId, mealType, timeRange) {
+      const existing = (state.data.meal_feelings || []).find(f => String(f.meal_id) === String(mealId) && String(f.date) === String(dateStr));
+      document.getElementById('feelMealId').value = mealId;
+      document.getElementById('feelDate').value = dateStr;
+      document.getElementById('feelMealType').value = mealType;
+      document.getElementById('feelId').value = existing ? (existing.feeling_id || '') : '';
+      document.getElementById('feelNote').value = existing ? (existing.note || '') : '';
+      document.getElementById('feelingModalSubtitle').textContent = `${mealType}${timeRange ? ' · ' + timeRange : ''} (${dateStr})`;
+
+      selectedFeelingSet = new Set(
+        existing && existing.feelings
+          ? String(existing.feelings).split(',').map(s => s.trim()).filter(Boolean)
+          : []
+      );
+      document.getElementById('btnDeleteFeeling').classList.toggle('hidden', !existing);
+      renderFeelingModalChips();
+      feelingModal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    document.getElementById('mealTimeline').addEventListener('click', (e) => {
+      const feelBtn = e.target.closest('.btn-open-feeling');
+      if (feelBtn) {
+        openFeelingModal(feelBtn.dataset.feelDate, feelBtn.dataset.feelMealId, feelBtn.dataset.feelMealType, feelBtn.dataset.feelTime);
+      }
+    });
+
+    document.getElementById('feelingChipGroups').addEventListener('click', (e) => {
+      const chip = e.target.closest('.btn-feeling-chip');
+      if (!chip) return;
+      const val = chip.dataset.feelingChip;
+      if (selectedFeelingSet.has(val)) selectedFeelingSet.delete(val);
+      else selectedFeelingSet.add(val);
+      renderFeelingModalChips();
+    });
+
+    const closeFeelingModal = () => feelingModal.classList.add('hidden');
+    document.getElementById('btnCloseFeelingModal').addEventListener('click', closeFeelingModal);
+    document.getElementById('btnCancelFeeling').addEventListener('click', closeFeelingModal);
+
+    document.getElementById('feelingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const feelingsArr = Array.from(selectedFeelingSet);
+      const note = document.getElementById('feelNote').value.trim();
+      if (!feelingsArr.length && !note) {
+        showToast('Select at least one feeling or add a short note.');
+        return;
+      }
+      const dateStr = document.getElementById('feelDate').value;
+      const mealId = document.getElementById('feelMealId').value;
+      const mealType = document.getElementById('feelMealType').value;
+      const existingId = document.getElementById('feelId').value;
+      const rec = {
+        feeling_id: existingId || `FEEL-${dateStr.replace(/-/g, '')}-${String((state.data.meal_feelings || []).length + 1).padStart(2, '0')}`,
+        date: dateStr,
+        meal_id: mealId,
+        meal_type: mealType,
+        feelings: feelingsArr.join(', '),
+        note,
+        logged_at: `${todayISO(0)} ${nowTimeIST()}`
+      };
+
+      if (!Array.isArray(state.data.meal_feelings)) state.data.meal_feelings = [];
+      const idx = state.data.meal_feelings.findIndex(f => String(f.meal_id) === String(mealId) && String(f.date) === String(dateStr));
+      if (idx !== -1) state.data.meal_feelings[idx] = rec;
+      else state.data.meal_feelings.push(rec);
+
+      const saveBtn = document.getElementById('btnSaveFeeling');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+      renderToday();
+      const res = await pushMutation('upsert_feeling', rec);
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Feeling';
+      closeFeelingModal();
+      if (res && res.ok) {
+        showToast(res.localOnly ? 'Post-meal feeling saved locally.' : 'Post-meal feeling saved to Google Sheet!');
+      }
+    });
+
+    document.getElementById('btnDeleteFeeling').addEventListener('click', async () => {
+      const dateStr = document.getElementById('feelDate').value;
+      const mealId = document.getElementById('feelMealId').value;
+      const feelId = document.getElementById('feelId').value;
+      state.data.meal_feelings = (state.data.meal_feelings || []).filter(f => !(String(f.meal_id) === String(mealId) && String(f.date) === String(dateStr)));
+      closeFeelingModal();
+      renderToday();
+      const res = await pushMutation('delete_feeling', { feeling_id: feelId, meal_id: mealId });
+      if (res && res.ok) showToast('Post-meal check-in cleared.');
+    });
+
+    // Settings: Add / Edit / Delete / Reset Feeling Labels
+    document.getElementById('addFeelingLabelForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('newFeelingLabelName');
+      const groupSelect = document.getElementById('newFeelingLabelGroup');
+      const name = nameInput.value.trim();
+      const group = groupSelect.value;
+      if (!name) return;
+      const labels = getFeelingLabels();
+      if (labels.some(l => l.label.toLowerCase() === name.toLowerCase())) {
+        showToast('That feeling label already exists.');
+        return;
+      }
+      labels.push({ label: name, group });
+      nameInput.value = '';
+      await saveFeelingLabels(labels);
+    });
+
+    document.getElementById('feelingLabelsManager').addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('.btn-edit-feeling-label');
+      if (editBtn) {
+        const idx = parseInt(editBtn.dataset.editLabelIdx, 10);
+        const labels = getFeelingLabels();
+        const curr = labels[idx];
+        if (!curr) return;
+        const nextName = window.prompt('Edit feeling label name:', curr.label);
+        if (nextName === null || !nextName.trim()) return;
+        const nextGroup = window.prompt('Group (Fullness, Cravings & Energy, Digestion, Other):', curr.group);
+        labels[idx] = {
+          label: nextName.trim(),
+          group: (nextGroup && nextGroup.trim()) ? nextGroup.trim() : curr.group
+        };
+        await saveFeelingLabels(labels);
+        return;
+      }
+      const delBtn = e.target.closest('.btn-del-feeling-label');
+      if (delBtn) {
+        const idx = parseInt(delBtn.dataset.delLabelIdx, 10);
+        const labels = getFeelingLabels();
+        labels.splice(idx, 1);
+        await saveFeelingLabels(labels);
+      }
+    });
+
+    document.getElementById('btnResetFeelingLabels').addEventListener('click', async () => {
+      await saveFeelingLabels(DEFAULT_FEELING_LABELS.map(x => ({ ...x })));
+    });
+
+    /* ==================== SAVED FOOD LABELS EVENTS ==================== */
+    const labelModal = document.getElementById('labelModal');
+    const closeLabelModal = () => labelModal.classList.add('hidden');
+    document.getElementById('btnOpenLabelModal').addEventListener('click', () => {
+      document.getElementById('labelForm').reset();
+      document.getElementById('lblEditId').value = '';
+      document.getElementById('labelModalTitle').textContent = 'Save Food Label (Per 100 g/ml)';
+      labelModal.classList.remove('hidden');
+      lucide.createIcons();
+    });
+    document.getElementById('btnCloseLabelModal').addEventListener('click', closeLabelModal);
+    document.getElementById('btnCancelLabel').addEventListener('click', closeLabelModal);
+    document.getElementById('labelSearchInput').addEventListener('input', () => renderFoodLabels());
+
+    document.getElementById('labelForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('lblEditId').value;
+      if (!Array.isArray(state.data.food_labels)) state.data.food_labels = [];
+      const rec = {
+        label_id: editId || `LBL-${String(state.data.food_labels.length + 1).padStart(3, '0')}`,
+        item_name: document.getElementById('lblName').value.trim(),
+        brand: document.getElementById('lblBrand').value.trim(),
+        category: document.getElementById('lblCat').value,
+        serving_size_g: num(document.getElementById('lblServG').value),
+        serving_unit: document.getElementById('lblServUnit').value.trim(),
+        kcal_per_100g: num(document.getElementById('lblKcal').value),
+        protein_per_100g: num(document.getElementById('lblPro').value),
+        carbs_per_100g: num(document.getElementById('lblCarb').value),
+        fat_per_100g: num(document.getElementById('lblFat').value),
+        fiber_per_100g: num(document.getElementById('lblFib').value),
+        sugar_per_100g: num(document.getElementById('lblSug').value),
+        water_per_100g: num(document.getElementById('lblWater').value),
+        acid_alkaline: document.getElementById('lblAlk').value,
+        notes: document.getElementById('lblNotes').value.trim(),
+        updated_at: todayISO(0)
+      };
+
+      if (editId) {
+        const idx = state.data.food_labels.findIndex(l => l.label_id === editId);
+        if (idx !== -1) state.data.food_labels[idx] = rec;
+        closeLabelModal();
+        renderFoodLabels();
+        const res = await pushMutation('update_label', rec);
+        if (res && res.ok) showToast('Food label updated!');
+      } else {
+        state.data.food_labels.push(rec);
+        closeLabelModal();
+        renderFoodLabels();
+        const res = await pushMutation('add_label', rec);
+        if (res && res.ok) showToast('Food label saved to Sheet!');
+      }
+    });
+
+    document.getElementById('foodLabelsGrid').addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('.btn-edit-lbl');
+      if (editBtn) {
+        const l = (state.data.food_labels || []).find(x => x.label_id === editBtn.dataset.editLbl);
+        if (!l) return;
+        document.getElementById('lblEditId').value = l.label_id;
+        document.getElementById('lblName').value = l.item_name || '';
+        document.getElementById('lblBrand').value = l.brand || '';
+        document.getElementById('lblCat').value = l.category || 'Packaged';
+        document.getElementById('lblServG').value = l.serving_size_g || '';
+        document.getElementById('lblServUnit').value = l.serving_unit || '';
+        document.getElementById('lblKcal').value = l.kcal_per_100g || 0;
+        document.getElementById('lblPro').value = l.protein_per_100g || 0;
+        document.getElementById('lblCarb').value = l.carbs_per_100g || 0;
+        document.getElementById('lblFat').value = l.fat_per_100g || 0;
+        document.getElementById('lblFib').value = l.fiber_per_100g || 0;
+        document.getElementById('lblSug').value = l.sugar_per_100g || 0;
+        document.getElementById('lblWater').value = l.water_per_100g || 0;
+        document.getElementById('lblAlk').value = l.acid_alkaline || 'Alkaline';
+        document.getElementById('lblNotes').value = l.notes || '';
+        document.getElementById('labelModalTitle').textContent = 'Edit Food Label';
+        labelModal.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+      const delBtn = e.target.closest('.btn-del-lbl');
+      if (delBtn) {
+        const id = delBtn.dataset.delLbl;
+        state.data.food_labels = (state.data.food_labels || []).filter(x => x.label_id !== id);
+        renderFoodLabels();
+        const res = await pushMutation('delete_label', { label_id: id });
+        if (res && res.ok) showToast('Food label deleted.');
+      }
+    });
+
+    /* ==================== INIT ==================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      renderAll();
+      if (isLiveMode()) syncFromSheet();
+    });
+  </script>
+</body>
+</html>
