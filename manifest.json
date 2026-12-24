@@ -1,0 +1,25 @@
+{
+  "name": "Food Journal \u2014 Nutrition & Alkaline Balance",
+  "short_name": "Food Journal",
+  "description": "Personal Food Journal with Google Sheets sync, macro targets, acidic/alkaline balance, post-meal feelings, and saved food labels.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

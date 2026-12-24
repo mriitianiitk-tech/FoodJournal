@@ -4,6 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Food Journal — Nutrition &amp; Alkaline Balance</title>
+  <meta name="theme-color" content="#059669" id="metaThemeColor" />
+  <meta name="description" content="Personal Food Journal for nutrition tracking, macros, hydration, post-meal feelings, and acidic/alkaline balance." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" id="metaAppleStatusBar" />
+  <meta name="apple-mobile-web-app-title" content="Food Journal" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M48 16C34 16 20 24 18 42c-.2 2 .8 4 2.8 4.2C39 48 48 34 48 16z' fill='%23fff'/%3E%3Cpath d='M16 48L40 24' stroke='%23059669' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.json" id="pwaManifestLink" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('fj_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var dark = saved ? saved === 'dark' : prefersDark;
+        if (dark) {
+          document.documentElement.classList.add('dark');
+          var mc = document.getElementById('metaThemeColor');
+          if (mc) mc.setAttribute('content', '#0f172a');
+          var ma = document.getElementById('metaAppleStatusBar');
+          if (ma) ma.setAttribute('content', 'black-translucent');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -15,6 +40,73 @@
     .tab-active { color: #047857; border-bottom: 2px solid #047857; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* ===== Dark Mode Theme ===== */
+    html.dark { color-scheme: dark; }
+    html.dark body { background-color: #0b1120 !important; color: #f1f5f9 !important; }
+    html.dark .bg-white { background-color: #111827 !important; }
+    html.dark .bg-white\/95 { background-color: rgba(17, 24, 39, 0.94) !important; }
+    html.dark .bg-slate-50 { background-color: #0f172a !important; }
+    html.dark .bg-slate-50\/80 { background-color: rgba(15, 23, 42, 0.85) !important; }
+    html.dark .bg-slate-100 { background-color: #1e293b !important; }
+    html.dark .bg-slate-200\/70 { background-color: rgba(51, 65, 85, 0.75) !important; }
+    html.dark .bg-slate-900 { background-color: #020617 !important; }
+    html.dark .border-slate-100 { border-color: #1e293b !important; }
+    html.dark .border-slate-200 { border-color: #293548 !important; }
+    html.dark .border-slate-300 { border-color: #334155 !important; }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #1e293b !important; }
+    html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #293548 !important; }
+    html.dark .text-slate-900 { color: #f8fafc !important; }
+    html.dark .text-slate-800 { color: #e2e8f0 !important; }
+    html.dark .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark .text-slate-600 { color: #94a3b8 !important; }
+    html.dark .text-slate-500 { color: #94a3b8 !important; }
+    html.dark .text-slate-400 { color: #64748b !important; }
+    html.dark .hover\:bg-slate-50:hover { background-color: #1e293b !important; }
+    html.dark .hover\:bg-slate-100:hover { background-color: #293548 !important; }
+    html.dark .hover\:bg-slate-200:hover { background-color: #334155 !important; }
+    html.dark .hover\:bg-white:hover { background-color: #1e293b !important; }
+
+    /* Semantic tinted surfaces & badges in Dark Mode */
+    html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14) !important; }
+    html.dark .bg-emerald-50\/70 { background-color: rgba(16, 185, 129, 0.12) !important; }
+    html.dark .border-emerald-100 { border-color: rgba(16, 185, 129, 0.25) !important; }
+    html.dark .border-emerald-200 { border-color: rgba(16, 185, 129, 0.35) !important; }
+    html.dark .text-emerald-700, html.dark .text-emerald-950 { color: #6ee7b7 !important; }
+    html.dark .text-emerald-600 { color: #34d399 !important; }
+    html.dark .hover\:bg-emerald-100:hover { background-color: rgba(16, 185, 129, 0.24) !important; }
+
+    html.dark .bg-sky-50 { background-color: rgba(14, 165, 233, 0.14) !important; }
+    html.dark .bg-sky-50\/40 { background-color: rgba(14, 165, 233, 0.10) !important; }
+    html.dark .bg-sky-50\/70 { background-color: rgba(14, 165, 233, 0.13) !important; }
+    html.dark .border-sky-100 { border-color: rgba(14, 165, 233, 0.25) !important; }
+    html.dark .border-sky-200 { border-color: rgba(14, 165, 233, 0.35) !important; }
+    html.dark .text-sky-700, html.dark .text-sky-800 { color: #7dd3fc !important; }
+    html.dark .hover\:bg-sky-100:hover { background-color: rgba(14, 165, 233, 0.24) !important; }
+
+    html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.14) !important; }
+    html.dark .border-amber-200 { border-color: rgba(245, 158, 11, 0.35) !important; }
+    html.dark .text-amber-900, html.dark .text-amber-950, html.dark .text-amber-700 { color: #fcd34d !important; }
+
+    html.dark .bg-violet-50 { background-color: rgba(139, 92, 246, 0.16) !important; }
+    html.dark .bg-violet-50\/60 { background-color: rgba(139, 92, 246, 0.12) !important; }
+    html.dark .border-violet-100 { border-color: rgba(139, 92, 246, 0.25) !important; }
+    html.dark .border-violet-200, html.dark .border-violet-300 { border-color: rgba(139, 92, 246, 0.4) !important; }
+    html.dark .text-violet-700, html.dark .text-violet-800, html.dark .text-violet-900 { color: #c4b5fd !important; }
+    html.dark .hover\:bg-violet-50:hover { background-color: rgba(139, 92, 246, 0.24) !important; }
+
+    html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.14) !important; }
+    html.dark .hover\:bg-rose-50:hover { background-color: rgba(244, 63, 94, 0.22) !important; }
+    html.dark .text-rose-600 { color: #fda4af !important; }
+    html.dark .text-indigo-600 { color: #a5b4fc !important; }
+
+    html.dark input, html.dark select, html.dark textarea {
+      color: #f1f5f9 !important;
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+    }
+    html.dark input::placeholder, html.dark textarea::placeholder { color: #64748b !important; }
+    html.dark .tab-active { color: #34d399; border-bottom-color: #34d399; }
+    html.dark .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.45) !important; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen pb-24 sm:pb-10">
@@ -43,7 +135,15 @@
         <button data-tab="profile" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Profile &amp; Sync</button>
       </nav>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btnInstallPwaHeader" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-700 transition" title="Install Food Journal App">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Install</span>
+        </button>
+        <button id="btnThemeToggle" class="inline-flex items-center justify-center p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+          <i id="themeIconSun" data-lucide="sun" class="w-4 h-4 hidden"></i>
+          <i id="themeIconMoon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
         <button id="btnSyncNow" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition" title="Sync with Google Sheet">
           <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Sync</span>
@@ -502,6 +602,34 @@
         </form>
 
         <div id="feelingLabelsManager" class="space-y-2"></div>
+      </div>
+
+      <!-- Appearance & Installable App (PWA) -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Appearance &amp; App Install (PWA)</h2>
+            <p class="text-xs text-slate-500">Switch between light and dark themes, or install Food Journal to your home screen.</p>
+          </div>
+          <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs">
+            <button type="button" id="btnThemeLight" class="px-3 py-1.5 rounded-lg font-medium transition">Light</button>
+            <button type="button" id="btnThemeDark" class="px-3 py-1.5 rounded-lg font-medium transition">Dark</button>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-100 pt-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5 text-xs">
+            <div class="font-semibold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>Progressive Web App Status</span>
+            </div>
+            <p id="pwaStatusText" class="text-slate-500">Checking install availability...</p>
+          </div>
+          <button type="button" id="btnInstallPwaProfile" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Install App</span>
+          </button>
+        </div>
       </div>
     </section>
   </main>
@@ -1152,7 +1280,7 @@
         data: {
           datasets: [{
             data: [ringFill, ringRem || (totals.calories > 0 ? 0 : 1)],
-            backgroundColor: [totals.calories > t.calories * 1.1 ? '#e11d48' : '#059669', '#e2e8f0'],
+            backgroundColor: [totals.calories > t.calories * 1.1 ? '#e11d48' : '#059669', isDarkMode() ? '#1e293b' : '#e2e8f0'],
             borderWidth: 0
           }]
         },
@@ -1506,7 +1634,7 @@
             { label: 'Target', data: labels.map(() => t.calories), type: 'line', borderColor: '#64748b', borderDash: [5, 5], pointRadius: 0, fill: false }
           ]
         },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+        options: getChartOptions({ y: { beginAtZero: true } })
       });
 
       // Alkaline Trend Chart
@@ -1520,7 +1648,7 @@
             { label: 'Target %', data: labels.map(() => t.alkaline), borderColor: '#f59e0b', borderDash: [5, 5], pointRadius: 0, fill: false }
           ]
         },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+        options: getChartOptions({ y: { beginAtZero: true, max: 100 } })
       });
 
       // Top Calorie Sources
@@ -1548,7 +1676,7 @@
           labels: weights.map(w => String(w.date).slice(5)),
           datasets: [{ label: 'Weight (kg)', data: weights.map(w => num(w.weight_kg)), borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.1)', fill: true, tension: 0.25 }]
         },
-        options: { responsive: true, maintainAspectRatio: false }
+        options: getChartOptions({})
       });
       renderFeelingsSummary(days);
     }
@@ -2475,9 +2603,166 @@
       }
     });
 
+
+    /* ==================== THEME (DARK / LIGHT MODE) ==================== */
+    const THEME_STORAGE_KEY = 'fj_theme';
+
+    function isDarkMode() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    function getChartOptions(extraScales) {
+      const dark = isDarkMode();
+      const tickColor = dark ? '#94a3b8' : '#475569';
+      const gridColor = dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.22)';
+      const legendColor = dark ? '#cbd5e1' : '#334155';
+      const yExtra = (extraScales && extraScales.y) ? extraScales.y : {};
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: legendColor } }
+        },
+        scales: {
+          x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+          y: Object.assign({ ticks: { color: tickColor }, grid: { color: gridColor } }, yExtra)
+        }
+      };
+    }
+
+    function syncThemeUI() {
+      const dark = isDarkMode();
+      const sun = document.getElementById('themeIconSun');
+      const moon = document.getElementById('themeIconMoon');
+      if (sun) sun.classList.toggle('hidden', !dark);
+      if (moon) moon.classList.toggle('hidden', dark);
+
+      const btnLight = document.getElementById('btnThemeLight');
+      const btnDark = document.getElementById('btnThemeDark');
+      if (btnLight && btnDark) {
+        btnLight.className = !dark
+          ? 'px-3 py-1.5 rounded-lg font-semibold bg-white text-slate-900 shadow-sm transition'
+          : 'px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-slate-200 transition';
+        btnDark.className = dark
+          ? 'px-3 py-1.5 rounded-lg font-semibold bg-emerald-600 text-white shadow-sm transition'
+          : 'px-3 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition';
+      }
+
+      const metaTheme = document.getElementById('metaThemeColor');
+      if (metaTheme) metaTheme.setAttribute('content', dark ? '#0f172a' : '#059669');
+      const metaApple = document.getElementById('metaAppleStatusBar');
+      if (metaApple) metaApple.setAttribute('content', dark ? 'black-translucent' : 'default');
+    }
+
+    function applyTheme(mode, reRenderCharts) {
+      const dark = mode === 'dark';
+      document.documentElement.classList.toggle('dark', dark);
+      try { localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light'); } catch (e) {}
+      syncThemeUI();
+      if (reRenderCharts) {
+        renderToday();
+        renderTrends();
+      }
+    }
+
+    document.getElementById('btnThemeToggle').addEventListener('click', () => {
+      applyTheme(isDarkMode() ? 'light' : 'dark', true);
+    });
+    document.getElementById('btnThemeLight').addEventListener('click', () => applyTheme('light', true));
+    document.getElementById('btnThemeDark').addEventListener('click', () => applyTheme('dark', true));
+
+    /* ==================== PWA INSTALL & SERVICE WORKER ==================== */
+    let deferredInstallPrompt = null;
+
+    function updatePwaStatusUI() {
+      const statusEl = document.getElementById('pwaStatusText');
+      const btnHeader = document.getElementById('btnInstallPwaHeader');
+      const btnProfile = document.getElementById('btnInstallPwaProfile');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isHttp = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+
+      if (isStandalone) {
+        if (statusEl) statusEl.textContent = 'Installed and running in standalone app mode.';
+        if (btnHeader) btnHeader.classList.add('hidden');
+        if (btnProfile) btnProfile.classList.add('hidden');
+        return;
+      }
+
+      if (deferredInstallPrompt) {
+        if (statusEl) statusEl.textContent = 'Ready to install on your device for one-tap home screen launch and offline shell caching.';
+        if (btnHeader) btnHeader.classList.remove('hidden');
+        if (btnProfile) btnProfile.classList.remove('hidden');
+        return;
+      }
+
+      if (!isHttp) {
+        if (statusEl) statusEl.textContent = 'Opened as a local file. Host the PWA ZIP bundle on HTTPS (e.g. GitHub Pages or Netlify Drop) to install on your phone home screen.';
+      } else {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        if (statusEl) {
+          statusEl.textContent = isIOS
+            ? 'On iPhone/iPad, tap the Safari Share button and choose "Add to Home Screen".'
+            : 'PWA manifest & offline service worker active. Use your browser menu ("Install app" / "Add to Home screen") anytime.';
+        }
+      }
+      if (btnHeader) btnHeader.classList.add('hidden');
+      if (btnProfile) btnProfile.classList.add('hidden');
+    }
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      updatePwaStatusUI();
+      if (choice && choice.outcome === 'accepted') {
+        showToast('Food Journal installed!');
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updatePwaStatusUI();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      updatePwaStatusUI();
+      showToast('Food Journal installed on your device!');
+    });
+
+    document.getElementById('btnInstallPwaHeader').addEventListener('click', triggerPwaInstall);
+    document.getElementById('btnInstallPwaProfile').addEventListener('click', triggerPwaInstall);
+
+    function initPwa() {
+      const isHttp = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (isHttp && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      if (!isHttp) {
+        // Standalone file fallback manifest so browser metadata stays clean
+        try {
+          const fallbackManifest = {
+            name: 'Food Journal — Nutrition & Alkaline Balance',
+            short_name: 'Food Journal',
+            display: 'standalone',
+            background_color: '#0b1120',
+            theme_color: '#059669'
+          };
+          const blob = new Blob([JSON.stringify(fallbackManifest)], { type: 'application/manifest+json' });
+          const link = document.getElementById('pwaManifestLink');
+          if (link) link.href = URL.createObjectURL(blob);
+        } catch (e) {}
+      }
+      updatePwaStatusUI();
+    }
+
     /* ==================== INIT ==================== */
     window.addEventListener('DOMContentLoaded', () => {
+      syncThemeUI();
       lucide.createIcons();
+      initPwa();
       renderAll();
       if (isLiveMode()) syncFromSheet();
     });
