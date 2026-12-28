@@ -107,6 +107,30 @@
     html.dark input::placeholder, html.dark textarea::placeholder { color: #64748b !important; }
     html.dark .tab-active { color: #34d399; border-bottom-color: #34d399; }
     html.dark .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.45) !important; }
+
+    /* ===== Foldable Cards ===== */
+    .foldable-header {
+      cursor: pointer;
+      user-select: none;
+    }
+    .foldable-card.is-collapsed {
+      align-self: start;
+    }
+    .foldable-card.is-collapsed .foldable-body {
+      display: none !important;
+    }
+    .foldable-card.is-collapsed .foldable-header {
+      margin-bottom: 0 !important;
+    }
+    .foldable-card.is-collapsed > .foldable-header ~ * {
+      margin-top: 0 !important;
+    }
+    .card-fold-chevron {
+      transition: transform 0.18s ease;
+    }
+    .foldable-card.is-collapsed .card-fold-chevron {
+      transform: rotate(-90deg);
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen pb-24 sm:pb-10">
@@ -209,31 +233,38 @@
       <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
 
         <!-- Calorie Ring Card -->
-        <div class="md:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-3">
+        <div data-card-id="calorie-intake" class="foldable-card md:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div class="foldable-header flex items-center justify-between gap-2 mb-3">
             <h2 class="text-sm font-bold text-slate-800">Calorie Intake</h2>
-            <span id="caloriePctBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0%</span>
-          </div>
-          <div class="relative h-52 flex items-center justify-center">
-            <canvas id="calorieRingChart"></canvas>
-            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span id="calConsumed" class="text-3xl font-bold text-slate-900">0</span>
-              <span class="text-xs text-slate-500">of <span id="calTarget">2000</span> kcal</span>
-              <span id="calRemaining" class="text-xs font-semibold text-emerald-600 mt-1">2000 left</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="caloriePctBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0%</span>
+              <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition" aria-label="Toggle Calorie Intake card" aria-expanded="true">
+                <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+              </button>
             </div>
           </div>
-          <div class="grid grid-cols-3 gap-2 pt-3 mt-3 border-t border-slate-100 text-center text-xs">
-            <div>
-              <div class="text-slate-400">Meals</div>
-              <div id="statMealCount" class="font-bold text-slate-800 text-sm">0</div>
+          <div class="foldable-body flex-1 flex flex-col justify-between">
+            <div class="relative h-52 flex items-center justify-center">
+              <canvas id="calorieRingChart"></canvas>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <span id="calConsumed" class="text-3xl font-bold text-slate-900">0</span>
+                <span class="text-xs text-slate-500">of <span id="calTarget">2000</span> kcal</span>
+                <span id="calRemaining" class="text-xs font-semibold text-emerald-600 mt-1">2000 left</span>
+              </div>
             </div>
-            <div>
-              <div class="text-slate-400">Home-cooked</div>
-              <div id="statHomePct" class="font-bold text-slate-800 text-sm">0%</div>
-            </div>
-            <div>
-              <div class="text-slate-400">Water</div>
-              <div id="statWaterTotal" class="font-bold text-sky-600 text-sm">0 ml</div>
+            <div class="grid grid-cols-3 gap-2 pt-3 mt-3 border-t border-slate-100 text-center text-xs">
+              <div>
+                <div class="text-slate-400">Meals</div>
+                <div id="statMealCount" class="font-bold text-slate-800 text-sm">0</div>
+              </div>
+              <div>
+                <div class="text-slate-400">Home-cooked</div>
+                <div id="statHomePct" class="font-bold text-slate-800 text-sm">0%</div>
+              </div>
+              <div>
+                <div class="text-slate-400">Water</div>
+                <div id="statWaterTotal" class="font-bold text-sky-600 text-sm">0 ml</div>
+              </div>
             </div>
           </div>
         </div>
@@ -242,55 +273,69 @@
         <div class="md:col-span-7 space-y-5">
 
           <!-- Acidic / Alkaline Balance Card -->
-          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div data-card-id="acidic-alkaline" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div class="foldable-header flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h2 class="text-sm font-bold text-slate-800">Acidic / Alkaline Balance</h2>
                 <p class="text-xs text-slate-500">Target: <span id="alkTargetLabel" class="font-semibold text-emerald-700">70% Alkaline</span></p>
               </div>
-              <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs">
-                <button id="alkModeWeight" class="px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm transition">By Weight</button>
-                <button id="alkModeCount" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition">By Items</button>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs">
+                  <button id="alkModeWeight" class="px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm transition">By Weight</button>
+                  <button id="alkModeCount" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition">By Items</button>
+                </div>
+                <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition" aria-label="Toggle Acidic / Alkaline Balance card" aria-expanded="true">
+                  <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+                </button>
               </div>
             </div>
 
-            <!-- Stacked Bar -->
-            <div class="w-full h-4 rounded-full bg-slate-100 overflow-hidden flex">
-              <div id="barAlkaline" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
-              <div id="barNeutral" class="bg-slate-400 h-full transition-all duration-300" style="width: 0%"></div>
-              <div id="barAcidic" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
-            </div>
+            <div class="foldable-body">
+              <!-- Stacked Bar -->
+              <div class="w-full h-4 rounded-full bg-slate-100 overflow-hidden flex">
+                <div id="barAlkaline" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+                <div id="barNeutral" class="bg-slate-400 h-full transition-all duration-300" style="width: 0%"></div>
+                <div id="barAcidic" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+              </div>
 
-            <div class="grid grid-cols-3 gap-2 mt-3 text-xs">
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
-                <span class="text-slate-600">Alkaline:</span>
-                <strong id="pctAlkaline" class="text-slate-900">0%</strong>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
-                <span class="text-slate-600">Neutral:</span>
-                <strong id="pctNeutral" class="text-slate-900">0%</strong>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
-                <span class="text-slate-600">Acidic:</span>
-                <strong id="pctAcidic" class="text-slate-900">0%</strong>
+              <div class="grid grid-cols-3 gap-2 mt-3 text-xs">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                  <span class="text-slate-600">Alkaline:</span>
+                  <strong id="pctAlkaline" class="text-slate-900">0%</strong>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+                  <span class="text-slate-600">Neutral:</span>
+                  <strong id="pctNeutral" class="text-slate-900">0%</strong>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+                  <span class="text-slate-600">Acidic:</span>
+                  <strong id="pctAcidic" class="text-slate-900">0%</strong>
+                </div>
               </div>
             </div>
           </div>
 
           <!-- Core Nutrients Bars -->
-          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-            <h2 class="text-sm font-bold text-slate-800 mb-3.5">Core Nutrients &amp; Hydration</h2>
-            <div id="macroBarsContainer" class="space-y-3"></div>
+          <div data-card-id="core-nutrients" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div class="foldable-header flex items-center justify-between gap-2 mb-3.5">
+              <h2 class="text-sm font-bold text-slate-800">Core Nutrients &amp; Hydration</h2>
+              <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition shrink-0" aria-label="Toggle Core Nutrients &amp; Hydration card" aria-expanded="true">
+                <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+              </button>
+            </div>
+            <div class="foldable-body">
+              <div id="macroBarsContainer" class="space-y-3"></div>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Meal Timeline & Food Search -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div data-card-id="meal-timeline" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="foldable-header flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 id="timelineHeading" class="text-sm font-bold text-slate-800">Meal Timeline</h2>
           <div class="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
             <div class="relative flex-1 sm:w-64">
@@ -306,9 +351,14 @@
               <option value="Neutral">Neutral Only</option>
               <option value="Acidic">Acidic Only</option>
             </select>
+            <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition shrink-0" aria-label="Toggle Meal Timeline card" aria-expanded="true">
+              <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+            </button>
           </div>
         </div>
-        <div id="mealTimeline" class="space-y-4"></div>
+        <div class="foldable-body">
+          <div id="mealTimeline" class="space-y-4"></div>
+        </div>
       </div>
     </section>
 
@@ -347,63 +397,96 @@
 
       <!-- Charts Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <h3 class="text-sm font-bold text-slate-800 mb-3">Daily Calories vs. Target</h3>
-          <div class="relative h-64">
-            <canvas id="trendCaloriesChart"></canvas>
+        <div data-card-id="trend-calories" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="foldable-header flex items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold text-slate-800">Daily Calories vs. Target</h3>
+            <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition shrink-0" aria-label="Toggle Daily Calories vs. Target card" aria-expanded="true">
+              <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+            </button>
+          </div>
+          <div class="foldable-body">
+            <div class="relative h-64">
+              <canvas id="trendCaloriesChart"></canvas>
+            </div>
           </div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <h3 class="text-sm font-bold text-slate-800 mb-3">Daily Alkaline % vs. Target</h3>
-          <div class="relative h-64">
-            <canvas id="trendAlkalineChart"></canvas>
+        <div data-card-id="trend-alkaline" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="foldable-header flex items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold text-slate-800">Daily Alkaline % vs. Target</h3>
+            <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition shrink-0" aria-label="Toggle Daily Alkaline % vs. Target card" aria-expanded="true">
+              <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+            </button>
+          </div>
+          <div class="foldable-body">
+            <div class="relative h-64">
+              <canvas id="trendAlkalineChart"></canvas>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Consistency Calendar + Weight Trend -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <div class="flex items-center justify-between mb-3">
+        <div data-card-id="trend-consistency" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="foldable-header flex items-center justify-between gap-2 mb-3">
             <h3 class="text-sm font-bold text-slate-800">Maintenance Consistency</h3>
-            <span class="text-xs text-slate-400">Green = within ±10% of target</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs text-slate-400">Green = within ±10% of target</span>
+              <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition" aria-label="Toggle Maintenance Consistency card" aria-expanded="true">
+                <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+              </button>
+            </div>
           </div>
-          <div id="consistencyGrid" class="grid grid-cols-7 gap-2"></div>
-          <div class="mt-4 pt-4 border-t border-slate-100">
-            <h4 class="text-xs font-semibold text-slate-500 uppercase mb-2">Top Calorie Sources</h4>
-            <div id="topSourcesList" class="space-y-2 text-xs"></div>
+          <div class="foldable-body">
+            <div id="consistencyGrid" class="grid grid-cols-7 gap-2"></div>
+            <div class="mt-4 pt-4 border-t border-slate-100">
+              <h4 class="text-xs font-semibold text-slate-500 uppercase mb-2">Top Calorie Sources</h4>
+              <div id="topSourcesList" class="space-y-2 text-xs"></div>
+            </div>
           </div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-bold text-slate-800">Weight Log</h3>
+        <div data-card-id="trend-weight" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div class="foldable-header flex items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold text-slate-800">Weight Log</h3>
+            <div class="flex items-center gap-2 shrink-0">
               <span id="latestWeightBadge" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">-- kg</span>
+              <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition" aria-label="Toggle Weight Log card" aria-expanded="true">
+                <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+              </button>
             </div>
+          </div>
+          <div class="foldable-body flex-1 flex flex-col justify-between">
             <div class="relative h-48">
               <canvas id="weightTrendChart"></canvas>
             </div>
+            <form id="weightForm" class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap gap-2">
+              <input id="weightDate" type="date" required class="flex-1 min-w-[125px] text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+              <input id="weightKg" type="number" step="0.1" min="25" max="250" placeholder="Weight (kg)" required class="w-28 text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+              <input id="weightNotes" type="text" placeholder="Note (optional)" class="flex-1 min-w-[120px] text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
+              <button type="submit" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Add Weight</button>
+            </form>
           </div>
-          <form id="weightForm" class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap gap-2">
-            <input id="weightDate" type="date" required class="flex-1 min-w-[125px] text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
-            <input id="weightKg" type="number" step="0.1" min="25" max="250" placeholder="Weight (kg)" required class="w-28 text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
-            <input id="weightNotes" type="text" placeholder="Note (optional)" class="flex-1 min-w-[120px] text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50" />
-            <button type="submit" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Add Weight</button>
-          </form>
         </div>
       </div>
 
       <!-- Post-Meal Feelings Summary Card -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <div data-card-id="trend-feelings" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="foldable-header flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm font-bold text-slate-800">Post-Meal Feelings Summary</h3>
             <p class="text-xs text-slate-500">Optional check-ins across the selected range</p>
           </div>
-          <span id="feelingsSummaryCount" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 check-ins</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="feelingsSummaryCount" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 check-ins</span>
+            <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition" aria-label="Toggle Post-Meal Feelings Summary card" aria-expanded="true">
+              <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+            </button>
+          </div>
         </div>
-        <div id="feelingsSummaryBody" class="space-y-3"></div>
+        <div class="foldable-body">
+          <div id="feelingsSummaryBody" class="space-y-3"></div>
+        </div>
       </div>
     </section>
 
@@ -447,188 +530,216 @@
     <section id="tab-profile" class="tab-panel hidden space-y-5">
 
       <!-- GAS Connection Card -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-        <div class="flex items-center justify-between gap-2">
+      <div data-card-id="profile-sync" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="foldable-header flex items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900">Google Sheets Sync (Apps Script)</h2>
             <p class="text-xs text-slate-500">Pre-configured with your Food Journal Web App URL. Edit it anytime and click Connect &amp; Sync, or tap Reset Default to restore it.</p>
           </div>
-          <span id="syncModeBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">Demo Mode</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="syncModeBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">Demo Mode</span>
+            <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition" aria-label="Toggle Google Sheets Sync card" aria-expanded="true">
+              <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+            </button>
+          </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 text-xs sm:text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <button id="btnSaveGasUrl" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition shrink-0">Connect &amp; Sync</button>
-          <button id="btnResetGasUrl" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition shrink-0" title="Restore built-in Food Journal URL">Reset Default</button>
-          <button id="btnUseDemo" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition shrink-0">Use Demo</button>
-        </div>
+        <div class="foldable-body space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 text-xs sm:text-sm border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button id="btnSaveGasUrl" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition shrink-0">Connect &amp; Sync</button>
+            <button id="btnResetGasUrl" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition shrink-0" title="Restore built-in Food Journal URL">Reset Default</button>
+            <button id="btnUseDemo" class="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition shrink-0">Use Demo</button>
+          </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
-          <span id="lastSyncedLabel">Last synced: Never</span>
-          <button id="btnExportCsv" class="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-800 font-semibold">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            Export Food Log CSV
-          </button>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
+            <span id="lastSyncedLabel">Last synced: Never</span>
+            <button id="btnExportCsv" class="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-800 font-semibold">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Export Food Log CSV
+            </button>
+          </div>
         </div>
       </div>
 
       <!-- Profile & Requirements Form -->
-      <form id="profileForm" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <form id="profileForm" data-card-id="profile-metrics" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
+        <div class="foldable-header flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900">Body Metrics &amp; Daily Requirements</h2>
             <p class="text-xs text-slate-500">Uses the Mifflin-St Jeor equation to estimate BMR, TDEE, and balanced maintenance targets.</p>
           </div>
-          <button type="button" id="btnRecalcTargets" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
-            <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
-            Auto-Calculate Targets
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="btnRecalcTargets" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+              <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+              Auto-Calculate Targets
+            </button>
+            <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition" aria-label="Toggle Body Metrics card" aria-expanded="true">
+              <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+            </button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
-          <label class="block">
-            <span class="font-medium text-slate-700">Height (cm)</span>
-            <input id="profHeight" type="number" step="any" min="50" max="260" placeholder="e.g. 172" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
-          </label>
-          <label class="block">
-            <span class="font-medium text-slate-700">Weight (kg)</span>
-            <input id="profWeight" type="number" step="any" min="20" max="300" placeholder="e.g. 72" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
-          </label>
-          <label class="block">
-            <span class="font-medium text-slate-700">Age (years)</span>
-            <input id="profAge" type="number" step="1" min="10" max="120" placeholder="e.g. 36" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
-          </label>
-          <label class="block">
-            <span class="font-medium text-slate-700">Sex</span>
-            <select id="profSex" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-            </select>
-          </label>
-          <label class="block">
-            <span class="font-medium text-slate-700">Activity Level</span>
-            <select id="profActivity" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
-              <option value="Sedentary">Sedentary (1.2x)</option>
-              <option value="Lightly Active">Lightly Active (1.375x)</option>
-              <option value="Moderately Active">Moderately Active (1.55x)</option>
-              <option value="Very Active">Very Active (1.725x)</option>
-            </select>
-          </label>
-          <label class="block">
-            <span class="font-medium text-slate-700">Goal Mode</span>
-            <select id="profGoal" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
-              <option value="Maintenance">Maintenance (Balanced)</option>
-              <option value="Fat Loss">Fat Loss (-400 kcal)</option>
-              <option value="Muscle Gain">Lean Gain (+250 kcal)</option>
-            </select>
-          </label>
-        </div>
+        <div class="foldable-body space-y-5">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+            <label class="block">
+              <span class="font-medium text-slate-700">Height (cm)</span>
+              <input id="profHeight" type="number" step="any" min="50" max="260" placeholder="e.g. 172" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Weight (kg)</span>
+              <input id="profWeight" type="number" step="any" min="20" max="300" placeholder="e.g. 72" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Age (years)</span>
+              <input id="profAge" type="number" step="1" min="10" max="120" placeholder="e.g. 36" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50" />
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Sex</span>
+              <select id="profSex" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Activity Level</span>
+              <select id="profActivity" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
+                <option value="Sedentary">Sedentary (1.2x)</option>
+                <option value="Lightly Active">Lightly Active (1.375x)</option>
+                <option value="Moderately Active">Moderately Active (1.55x)</option>
+                <option value="Very Active">Very Active (1.725x)</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="font-medium text-slate-700">Goal Mode</span>
+              <select id="profGoal" class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50">
+                <option value="Maintenance">Maintenance (Balanced)</option>
+                <option value="Fat Loss">Fat Loss (-400 kcal)</option>
+                <option value="Muscle Gain">Lean Gain (+250 kcal)</option>
+              </select>
+            </label>
+          </div>
 
-        <!-- Calculated BMR / TDEE Strip -->
-        <div class="grid grid-cols-2 gap-3 bg-emerald-50/70 border border-emerald-100 rounded-xl p-3.5 text-xs">
+          <!-- Calculated BMR / TDEE Strip -->
+          <div class="grid grid-cols-2 gap-3 bg-emerald-50/70 border border-emerald-100 rounded-xl p-3.5 text-xs">
+            <div>
+              <div class="text-emerald-700 font-medium">Estimated BMR</div>
+              <div id="calcBmrDisplay" class="text-lg font-bold text-emerald-950">-- kcal/day</div>
+            </div>
+            <div>
+              <div class="text-emerald-700 font-medium">Estimated TDEE</div>
+              <div id="calcTdeeDisplay" class="text-lg font-bold text-emerald-950">-- kcal/day</div>
+            </div>
+          </div>
+
+          <!-- Daily Target Overrides -->
           <div>
-            <div class="text-emerald-700 font-medium">Estimated BMR</div>
-            <div id="calcBmrDisplay" class="text-lg font-bold text-emerald-950">-- kcal/day</div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Daily Targets (Editable Overrides)</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <label class="block">
+                <span class="text-slate-600">Calories (kcal)</span>
+                <input id="tgtCal" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+              </label>
+              <label class="block">
+                <span class="text-slate-600">Protein (g)</span>
+                <input id="tgtPro" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+              </label>
+              <label class="block">
+                <span class="text-slate-600">Carbs (g)</span>
+                <input id="tgtCarb" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+              </label>
+              <label class="block">
+                <span class="text-slate-600">Fat (g)</span>
+                <input id="tgtFat" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+              </label>
+              <label class="block">
+                <span class="text-slate-600">Fiber (g)</span>
+                <input id="tgtFiber" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+              </label>
+              <label class="block">
+                <span class="text-slate-600">Sugar Cap (g)</span>
+                <input id="tgtSugar" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+              </label>
+              <label class="block">
+                <span class="text-slate-600">Water (ml)</span>
+                <input id="tgtWater" type="number" step="any" min="0" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+              </label>
+              <label class="block">
+                <span class="text-slate-600">Alkaline Target (%)</span>
+                <input id="tgtAlk" type="number" min="0" max="100" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
+              </label>
+            </div>
           </div>
-          <div>
-            <div class="text-emerald-700 font-medium">Estimated TDEE</div>
-            <div id="calcTdeeDisplay" class="text-lg font-bold text-emerald-950">-- kcal/day</div>
-          </div>
-        </div>
 
-        <!-- Daily Target Overrides -->
-        <div>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Daily Targets (Editable Overrides)</h3>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <label class="block">
-              <span class="text-slate-600">Calories (kcal)</span>
-              <input id="tgtCal" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
-            </label>
-            <label class="block">
-              <span class="text-slate-600">Protein (g)</span>
-              <input id="tgtPro" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
-            </label>
-            <label class="block">
-              <span class="text-slate-600">Carbs (g)</span>
-              <input id="tgtCarb" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
-            </label>
-            <label class="block">
-              <span class="text-slate-600">Fat (g)</span>
-              <input id="tgtFat" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
-            </label>
-            <label class="block">
-              <span class="text-slate-600">Fiber (g)</span>
-              <input id="tgtFiber" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
-            </label>
-            <label class="block">
-              <span class="text-slate-600">Sugar Cap (g)</span>
-              <input id="tgtSugar" type="number" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
-            </label>
-            <label class="block">
-              <span class="text-slate-600">Water (ml)</span>
-              <input id="tgtWater" type="number" step="any" min="0" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
-            </label>
-            <label class="block">
-              <span class="text-slate-600">Alkaline Target (%)</span>
-              <input id="tgtAlk" type="number" min="0" max="100" required class="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 font-semibold" />
-            </label>
+          <div class="flex justify-end">
+            <button id="btnSaveProfile" type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">Save Profile &amp; Targets</button>
           </div>
-        </div>
-
-        <div class="flex justify-end">
-          <button id="btnSaveProfile" type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">Save Profile &amp; Targets</button>
         </div>
       </form>
 
       <!-- Customizable Post-Meal Feeling Labels -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <div data-card-id="profile-feelings" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="foldable-header flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900">Post-Meal Feeling Labels</h2>
             <p class="text-xs text-slate-500">Add, edit, or delete the quick-tap tags shown when logging how you felt after a meal.</p>
           </div>
-          <button type="button" id="btnResetFeelingLabels" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition">Reset Defaults</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="btnResetFeelingLabels" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium transition">Reset Defaults</button>
+            <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition" aria-label="Toggle Post-Meal Feeling Labels card" aria-expanded="true">
+              <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+            </button>
+          </div>
         </div>
 
-        <form id="addFeelingLabelForm" class="flex flex-wrap gap-2 text-xs">
-          <input id="newFeelingLabelName" type="text" placeholder="New label (e.g. Energetic, Gas, Calm)..." required class="flex-1 min-w-[170px] border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <select id="newFeelingLabelGroup" class="border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-slate-700">
-            <option value="Fullness">Fullness</option>
-            <option value="Cravings &amp; Energy">Cravings &amp; Energy</option>
-            <option value="Digestion">Digestion</option>
-            <option value="Other">Other</option>
-          </select>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">Add Label</button>
-        </form>
+        <div class="foldable-body space-y-4">
+          <form id="addFeelingLabelForm" class="flex flex-wrap gap-2 text-xs">
+            <input id="newFeelingLabelName" type="text" placeholder="New label (e.g. Energetic, Gas, Calm)..." required class="flex-1 min-w-[170px] border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <select id="newFeelingLabelGroup" class="border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-slate-700">
+              <option value="Fullness">Fullness</option>
+              <option value="Cravings &amp; Energy">Cravings &amp; Energy</option>
+              <option value="Digestion">Digestion</option>
+              <option value="Other">Other</option>
+            </select>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">Add Label</button>
+          </form>
 
-        <div id="feelingLabelsManager" class="space-y-2"></div>
+          <div id="feelingLabelsManager" class="space-y-2"></div>
+        </div>
       </div>
 
       <!-- Appearance & Installable App (PWA) -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+      <div data-card-id="profile-appearance" class="foldable-card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="foldable-header flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-bold text-slate-900">Appearance &amp; App Install (PWA)</h2>
             <p class="text-xs text-slate-500">Switch between light and dark themes, or install Food Journal to your home screen.</p>
           </div>
-          <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs">
-            <button type="button" id="btnThemeLight" class="px-3 py-1.5 rounded-lg font-medium transition">Light</button>
-            <button type="button" id="btnThemeDark" class="px-3 py-1.5 rounded-lg font-medium transition">Dark</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs">
+              <button type="button" id="btnThemeLight" class="px-3 py-1.5 rounded-lg font-medium transition">Light</button>
+              <button type="button" id="btnThemeDark" class="px-3 py-1.5 rounded-lg font-medium transition">Dark</button>
+            </div>
+            <button type="button" class="card-fold-btn p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition" aria-label="Toggle Appearance &amp; App Install card" aria-expanded="true">
+              <i data-lucide="chevron-down" class="w-4 h-4 card-fold-chevron"></i>
+            </button>
           </div>
         </div>
 
-        <div class="border-t border-slate-100 pt-3 flex flex-wrap items-center justify-between gap-3">
-          <div class="space-y-0.5 text-xs">
-            <div class="font-semibold text-slate-800 flex items-center gap-1.5">
-              <i data-lucide="smartphone" class="w-3.5 h-3.5 text-emerald-600"></i>
-              <span>Progressive Web App Status</span>
+        <div class="foldable-body space-y-4">
+          <div class="border-t border-slate-100 pt-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-0.5 text-xs">
+              <div class="font-semibold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5 text-emerald-600"></i>
+                <span>Progressive Web App Status</span>
+              </div>
+              <p id="pwaStatusText" class="text-slate-500">Checking install availability...</p>
             </div>
-            <p id="pwaStatusText" class="text-slate-500">Checking install availability...</p>
+            <button type="button" id="btnInstallPwaProfile" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Install App</span>
+            </button>
           </div>
-          <button type="button" id="btnInstallPwaProfile" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Install App</span>
-          </button>
         </div>
       </div>
     </section>
@@ -953,6 +1064,12 @@
         month: '2-digit',
         day: '2-digit'
       }).format(target);
+    }
+
+    function shiftISODate(isoDate, deltaDays) {
+      const [y, m, d] = String(isoDate || todayISO(0)).split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+      return dt.toISOString().slice(0, 10);
     }
 
     function nowTimeIST() {
@@ -1930,15 +2047,11 @@
       if (e.target.value) { state.selectedDate = e.target.value; renderToday(); }
     });
     document.getElementById('btnPrevDay').addEventListener('click', () => {
-      const d = new Date(state.selectedDate + 'T00:00:00');
-      d.setDate(d.getDate() - 1);
-      state.selectedDate = d.toISOString().slice(0, 10);
+      state.selectedDate = shiftISODate(state.selectedDate, -1);
       renderToday();
     });
     document.getElementById('btnNextDay').addEventListener('click', () => {
-      const d = new Date(state.selectedDate + 'T00:00:00');
-      d.setDate(d.getDate() + 1);
-      state.selectedDate = d.toISOString().slice(0, 10);
+      state.selectedDate = shiftISODate(state.selectedDate, 1);
       renderToday();
     });
     document.getElementById('btnToday').addEventListener('click', () => {
@@ -2758,9 +2871,76 @@
       updatePwaStatusUI();
     }
 
+    /* ==================== FOLDABLE CARDS ==================== */
+    const COLLAPSED_CARDS_KEY = 'fj_collapsed_cards';
+
+    function loadCollapsedCards() {
+      try {
+        const raw = localStorage.getItem(COLLAPSED_CARDS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveCollapsedCards(map) {
+      try {
+        localStorage.setItem(COLLAPSED_CARDS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function setCardCollapsed(card, collapsed) {
+      if (!card) return;
+      card.classList.toggle('is-collapsed', collapsed);
+      const btn = card.querySelector('.foldable-header .card-fold-btn');
+      if (btn) btn.setAttribute('aria-expanded', String(!collapsed));
+      if (!collapsed) {
+        const id = card.dataset.cardId;
+        const chartMap = {
+          'calorie-intake': state.charts.ring,
+          'trend-calories': state.charts.trendCal,
+          'trend-alkaline': state.charts.trendAlk,
+          'trend-weight': state.charts.weight
+        };
+        const chart = chartMap[id];
+        if (chart && typeof chart.resize === 'function') {
+          requestAnimationFrame(() => chart.resize());
+        }
+      }
+    }
+
+    function initFoldableCards() {
+      const collapsedMap = loadCollapsedCards();
+      document.querySelectorAll('.foldable-card[data-card-id]').forEach((card) => {
+        const id = card.dataset.cardId;
+        setCardCollapsed(card, Boolean(collapsedMap[id]));
+
+        const header = card.querySelector('.foldable-header');
+        if (!header) return;
+
+        header.addEventListener('click', (e) => {
+          const interactive = e.target.closest('button, input, select, textarea, a, label');
+          if (interactive && !interactive.classList.contains('card-fold-btn')) return;
+
+          const nextCollapsed = !card.classList.contains('is-collapsed');
+          setCardCollapsed(card, nextCollapsed);
+
+          const latest = loadCollapsedCards();
+          if (nextCollapsed) {
+            latest[id] = true;
+          } else {
+            delete latest[id];
+          }
+          saveCollapsedCards(latest);
+        });
+      });
+    }
+
     /* ==================== INIT ==================== */
     window.addEventListener('DOMContentLoaded', () => {
       syncThemeUI();
+      initFoldableCards();
       lucide.createIcons();
       initPwa();
       renderAll();
