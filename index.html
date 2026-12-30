@@ -1165,6 +1165,7 @@
       alkMode: 'weight', // 'weight' | 'count'
       alkFilter: 'ALL',
       searchQuery: '',
+      expandedNutrient: null,
       trendRange: 7,
       gasUrl: safeGet(STORAGE_KEYS.GAS_URL, DEFAULT_GAS_URL),
       lastSynced: null,
@@ -1430,28 +1431,85 @@
         ? 'px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm transition'
         : 'px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition';
 
-      // Core Nutrients Bars
+      // Core Nutrients Bars (click any bar for inline food-wise breakup)
       const bars = [
-        { label: 'Protein', val: totals.protein, target: t.protein, unit: 'g', color: 'bg-indigo-500' },
-        { label: 'Carbs', val: totals.carbs, target: t.carbs, unit: 'g', color: 'bg-amber-500' },
-        { label: 'Fat', val: totals.fat, target: t.fat, unit: 'g', color: 'bg-orange-400' },
-        { label: 'Fiber', val: totals.fiber, target: t.fiber, unit: 'g', color: 'bg-emerald-500' },
-        { label: 'Sugar (Cap)', val: totals.sugar, target: t.sugar, unit: 'g', color: totals.sugar > t.sugar ? 'bg-rose-500' : 'bg-pink-400', isCap: true },
-        { label: 'Water', val: totals.water, target: t.water, unit: 'ml', color: 'bg-sky-500' }
+        { key: 'protein', field: 'protein_g', label: 'Protein', val: totals.protein, target: t.protein, unit: 'g', color: 'bg-indigo-500' },
+        { key: 'carbs', field: 'carbs_g', label: 'Carbs', val: totals.carbs, target: t.carbs, unit: 'g', color: 'bg-amber-500' },
+        { key: 'fat', field: 'fat_g', label: 'Fat', val: totals.fat, target: t.fat, unit: 'g', color: 'bg-orange-400' },
+        { key: 'fiber', field: 'fiber_g', label: 'Fiber', val: totals.fiber, target: t.fiber, unit: 'g', color: 'bg-emerald-500' },
+        { key: 'sugar', field: 'sugar_g', label: 'Sugar (Cap)', val: totals.sugar, target: t.sugar, unit: 'g', color: totals.sugar > t.sugar ? 'bg-rose-500' : 'bg-pink-400', isCap: true },
+        { key: 'water', field: 'water_ml', label: 'Water', val: totals.water, target: t.water, unit: 'ml', color: 'bg-sky-500' }
       ];
+
+      const fmtAmt = (v) => Math.round(v * 10) / 10;
 
       document.getElementById('macroBarsContainer').innerHTML = bars.map(b => {
         const p = b.target ? Math.min(100, Math.round((b.val / b.target) * 100)) : 0;
         const warn = b.isCap && b.val > b.target ? '<span class="ml-1 text-[11px] font-semibold text-rose-600">(Over cap)</span>' : '';
+        const isOpen = state.expandedNutrient === b.key;
+
+        let breakupHtml = '';
+        if (isOpen) {
+          const contribs = items
+            .map(r => ({ item: r, amount: num(r[b.field]) }))
+            .filter(x => x.amount > 0)
+            .sort((a, z) => z.amount - a.amount);
+
+          if (!contribs.length) {
+            breakupHtml = `
+              <div class="mt-2 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5 text-xs text-slate-500">
+                No foods contributed to ${escapeHtml(b.label)} on this day.
+              </div>`;
+          } else {
+            const totalForShare = b.val > 0 ? b.val : contribs.reduce((s, x) => s + x.amount, 0);
+            const rowsHtml = contribs.map(({ item, amount }) => {
+              const sharePct = totalForShare > 0 ? Math.round((amount / totalForShare) * 100) : 0;
+              const metaParts = [item.meal_type, item.time].filter(Boolean).map(v => escapeHtml(String(v)));
+              const metaText = metaParts.join(' · ');
+              return `
+                <div class="space-y-1 py-1.5 border-b border-slate-200/70 last:border-b-0">
+                  <div class="flex items-start justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                      <div class="font-medium text-slate-800 truncate">${escapeHtml(String(item.item_name || 'Untitled item'))}</div>
+                      ${metaText ? `<div class="text-[11px] text-slate-500 truncate">${metaText}</div>` : ''}
+                    </div>
+                    <div class="text-right shrink-0 whitespace-nowrap">
+                      <span class="font-semibold text-slate-900">${fmtAmt(amount)} ${b.unit}</span>
+                      <span class="ml-1 text-[11px] text-slate-500">(${sharePct}%)</span>
+                    </div>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-200/70 overflow-hidden">
+                    <div class="${b.color} h-full rounded-full" style="width:${sharePct}%"></div>
+                  </div>
+                </div>`;
+            }).join('');
+
+            breakupHtml = `
+              <div class="mt-2 rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-1.5">
+                <div class="flex items-center justify-between text-[11px] text-slate-500 pb-1 mb-0.5 border-b border-slate-200/70">
+                  <span>Food-wise breakup (${contribs.length} item${contribs.length === 1 ? '' : 's'})</span>
+                  <span>% of daily total</span>
+                </div>
+                ${rowsHtml}
+              </div>`;
+          }
+        }
+
         return `
-          <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-medium text-slate-700">${b.label}${warn}</span>
-              <span class="text-slate-600"><strong class="text-slate-900">${Math.round(b.val * 10) / 10}</strong> / ${b.target} ${b.unit}</span>
-            </div>
-            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-              <div class="${b.color} h-full rounded-full transition-all duration-300" style="width:${p}%"></div>
-            </div>
+          <div class="nutrient-bar-item">
+            <button type="button" data-nutrient-key="${b.key}" aria-expanded="${isOpen}" class="nutrient-bar-toggle w-full text-left rounded-lg -mx-1.5 px-1.5 py-1 hover:bg-slate-50 transition focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+              <div class="flex items-center justify-between text-xs mb-1 gap-2">
+                <span class="inline-flex items-center gap-1 font-medium text-slate-700">
+                  <span>${b.label}${warn}</span>
+                  <svg class="w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+                <span class="text-slate-600 shrink-0"><strong class="text-slate-900">${fmtAmt(b.val)}</strong> / ${b.target} ${b.unit}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="${b.color} h-full rounded-full transition-all duration-300" style="width:${p}%"></div>
+              </div>
+            </button>
+            ${breakupHtml}
           </div>`;
       }).join('');
 
@@ -2092,6 +2150,15 @@
     document.getElementById('alkModeWeight').addEventListener('click', () => { state.alkMode = 'weight'; renderToday(); });
     document.getElementById('alkModeCount').addEventListener('click', () => { state.alkMode = 'count'; renderToday(); });
     document.getElementById('filterAlk').addEventListener('change', (e) => { state.alkFilter = e.target.value; renderToday(); });
+
+    // Food-wise nutrient breakup toggle (accordion: one open at a time)
+    document.getElementById('macroBarsContainer').addEventListener('click', (e) => {
+      const btn = e.target.closest('.nutrient-bar-toggle');
+      if (!btn) return;
+      const key = btn.dataset.nutrientKey;
+      state.expandedNutrient = state.expandedNutrient === key ? null : key;
+      renderToday();
+    });
 
     const foodSearchInput = document.getElementById('foodSearchInput');
     const btnClearFoodSearch = document.getElementById('btnClearFoodSearch');
